@@ -249,7 +249,11 @@ class M21NativeViewportTest {
         tag("r7a-row-Method and sources").performClick()
         capture(appearance, "${metric.name.lowercase()}-method")
         full(compose.onNodeWithText(historyMethod(metric)))
-        full(compose.onNodeWithText("Coverage: ${LiveStatus.PARTIAL.label} · method v1"))
+        val coverage = compose.onNodeWithText("Coverage: ${LiveStatus.PARTIAL.label} · method v1")
+        full(coverage)
+        val pager = tag("r10-history-page-controls").fetchSemanticsNode().boundsInRoot
+        val status = coverage.fetchSemanticsNode().boundsInRoot
+        check(status.top >= pager.top && status.bottom <= pager.bottom)
         compose.onNodeWithText("Observed mean (excl. today):", substring = true).assertDoesNotExist()
         fullReadingGrid("method")
         tag("r10-method-${window.today}").performClick()

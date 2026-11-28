@@ -1,17 +1,22 @@
 package io.github.aimindseye.sablehealth
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.aimindseye.sablehealth.core.LiveMetric
 import io.github.aimindseye.sablehealth.core.LivePoint
 import io.github.aimindseye.sablehealth.core.LiveSnapshot
 import io.github.aimindseye.sablehealth.core.LiveStatus
 import java.time.ZoneId
+
+private const val METHOD_COVERAGE_WIDTH = 160
 
 @Composable
 internal fun M2HistoryEvidence(
@@ -37,9 +42,10 @@ internal fun HistoryEvidenceBody(
     zone: ZoneId,
 ) {
     R7aNote(historyMethod(metric))
-    R7aNote("Coverage: ${status?.label ?: "Not loaded"} · method v1")
+    val coverage = "Coverage: ${status?.label ?: "Not loaded"} · method v1"
     val observed = points.filterNotNull()
     if (observed.isEmpty()) {
+        R7aNote(coverage)
         R7aNote("No observations in this period.")
     } else {
         HistoryReadingPages(
@@ -47,6 +53,9 @@ internal fun HistoryEvidenceBody(
             observed.asReversed().map { HistoryReading(it.day, it) },
             zone,
             "method",
+            controls = {
+                Box(Modifier.widthIn(max = METHOD_COVERAGE_WIDTH.dp)) { R7aNote(coverage) }
+            },
         )
     }
 }

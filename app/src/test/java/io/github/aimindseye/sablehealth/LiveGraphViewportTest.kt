@@ -362,11 +362,7 @@ class LiveGraphViewportTest {
         today.assertDoesNotExist()
         compose.onNodeWithText("Observed mean (excl. today):", substring = true).assertDoesNotExist()
         compose.onNodeWithText(historyMethod(LiveMetric.HRV)).assertIsDisplayed()
-        compose.onNodeWithText("Coverage: ${LiveStatus.PARTIAL.label} · method v1").assertIsDisplayed()
-        (0L..3L).forEach { offset ->
-            val node = compose.onNodeWithTag("r10-method-${window.today.minusDays(offset)}").fetchSemanticsNode()
-            check(node.boundsInRoot.height >= node.size.height - 1f)
-        }
+        verifyMethodReadingBounds()
         val first = compose.onNodeWithTag("r10-method-${window.today}")
         first.assertIsDisplayed().performClick()
         compose.onNodeWithText("Timestamp: ${window.now.atZone(window.zone)}").assertIsDisplayed()
@@ -382,6 +378,21 @@ class LiveGraphViewportTest {
         compose.onNodeWithTag("r10-text-${window.today.minusDays(29)}").assertIsDisplayed()
         compose.onNodeWithContentDescription("Next observations").performClick()
         compose.onNodeWithText("Page 8/8").assertIsDisplayed()
+    }
+
+    private fun verifyMethodReadingBounds() {
+        val coverage = compose.onNodeWithText("Coverage: ${LiveStatus.PARTIAL.label} · method v1")
+        coverage.assertIsDisplayed()
+        val pager = compose.onNodeWithTag("r10-history-page-controls", useUnmergedTree = true)
+        val row = pager.fetchSemanticsNode().boundsInRoot
+        val status = coverage.fetchSemanticsNode().boundsInRoot
+        check(status.top >= row.top && status.bottom <= row.bottom)
+        (0L..3L).forEach { offset ->
+            val node = compose.onNodeWithTag("r10-method-${window.today.minusDays(offset)}").fetchSemanticsNode()
+            check(node.boundsInRoot.height >= node.size.height - 1f) {
+                "Methods offset=$offset visible=${node.boundsInRoot.height} full=${node.size.height}"
+            }
+        }
     }
 
     private fun verifySharedHistoryControls() {
