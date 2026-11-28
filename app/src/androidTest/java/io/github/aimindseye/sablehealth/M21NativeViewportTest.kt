@@ -108,6 +108,10 @@ class M21NativeViewportTest {
         full(tag("r7a-row-Recorded stages"))
         full(tag("r7a-row-Sleep history"))
         full(compose.onNodeWithText("Session-based estimate"))
+        full(compose.onNodeWithText("80%"))
+        listOf("Light · 20 min", "Deep · 20 min", "REM · 20 min", "Awake · 15 min").forEach {
+            full(compose.onNodeWithText(it))
+        }
         tag("r7a-row-Sleep efficiency").performClick()
         compose.onNodeWithText("Asleep / session duration × 100").performScrollTo().assertIsDisplayed()
         compose
@@ -322,7 +326,12 @@ class M21NativeViewportTest {
                 start,
                 end,
                 "synthetic.fixture",
-                listOf(LiveStage(start, middle, "Deep"), LiveStage(middle, end, "Awake")),
+                listOf(
+                    LiveStage(start, start.plusSeconds(1200), "Light"),
+                    LiveStage(start.plusSeconds(1200), start.plusSeconds(2400), "Deep"),
+                    LiveStage(start.plusSeconds(2400), middle, "REM"),
+                    LiveStage(middle, end, "Awake"),
+                ),
             )
         val metrics =
             LiveMetric.entries.associateWith { metric ->
