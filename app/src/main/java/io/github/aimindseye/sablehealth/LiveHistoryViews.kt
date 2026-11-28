@@ -90,21 +90,6 @@ private fun HistoryDetail(
 }
 
 @Composable
-private fun CompactHistoryMethods(
-    state: SableAppState,
-    snapshot: LiveSnapshot,
-    metric: LiveMetric,
-) {
-    val days = state.r6.period(state.section)
-    val series = snapshot.metrics[metric]
-    val points = calendar(snapshot, days).map { series?.on(it) }
-    R6Card(verticalPadding = 2.dp) {
-        HistorySummary(points, days, metric, compact = true)
-        HistoryEvidenceBody(metric, series?.status, points, snapshot.window.zone)
-    }
-}
-
-@Composable
 internal fun PeriodChoice(
     days: Int,
     choose: (Int) -> Unit,
@@ -213,7 +198,7 @@ private fun HistoricalMetricChoice(
 }
 
 @Composable
-private fun HistorySummary(
+internal fun HistorySummary(
     points: List<LivePoint?>,
     days: Int,
     metric: LiveMetric,

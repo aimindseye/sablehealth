@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.github.aimindseye.sablehealth.core.LiveMetric
 import io.github.aimindseye.sablehealth.core.LivePoint
+import io.github.aimindseye.sablehealth.core.LiveSnapshot
 import io.github.aimindseye.sablehealth.core.LiveStatus
 import java.time.ZoneId
 
@@ -46,6 +47,21 @@ internal fun HistoryEvidenceBody(
             zone,
             "method",
         )
+    }
+}
+
+@Composable
+internal fun CompactHistoryMethods(
+    state: SableAppState,
+    snapshot: LiveSnapshot,
+    metric: LiveMetric,
+) {
+    val days = state.r6.period(state.section)
+    val series = snapshot.metrics[metric]
+    val points = calendar(snapshot, days).map { series?.on(it) }
+    R6Card(verticalPadding = 2.dp) {
+        HistorySummary(points, days, metric, compact = true)
+        HistoryEvidenceBody(metric, series?.status, points, snapshot.window.zone)
     }
 }
 

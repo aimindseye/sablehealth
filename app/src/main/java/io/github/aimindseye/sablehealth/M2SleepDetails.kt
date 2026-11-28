@@ -47,22 +47,22 @@ internal data class EfficiencyDisplay(
 
 internal fun efficiencyDisplay(result: SleepEfficiency): EfficiencyDisplay {
     val inBed = result.inBedPercent
-    if (inBed != null) {
-        return EfficiencyDisplay(
-            "${formatNumber(inBed)}%",
-            "In-bed estimate",
-            "Asleep / recorded in-bed time × 100",
-        )
-    }
     val session = result.sessionPercent
-    if (session != null) {
-        return EfficiencyDisplay(
-            "${formatNumber(session)}%",
-            "Session-based estimate",
-            "Asleep / session duration × 100",
-        )
+    return when {
+        inBed != null ->
+            EfficiencyDisplay(
+                "${formatNumber(inBed)}%",
+                "In-bed estimate",
+                "Asleep / recorded in-bed time × 100",
+            )
+        session != null ->
+            EfficiencyDisplay(
+                "${formatNumber(session)}%",
+                "Session-based estimate",
+                "Asleep / session duration × 100",
+            )
+        else -> EfficiencyDisplay("Not available", "See calculation reason", "No valid denominator")
     }
-    return EfficiencyDisplay("Not available", "See calculation reason", "No valid denominator")
 }
 
 internal fun efficiencyReason(status: EfficiencyStatus): String =

@@ -110,7 +110,9 @@ class M21NativeViewportTest {
         capture(appearance, "sleep-text")
         tag("r7a-row-Sleep efficiency").performClick()
         compose.onNodeWithText("Asleep / session duration × 100").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Awake location unknown. Only the session ratio is available.").performScrollTo()
+        compose
+            .onNodeWithText("Awake location unknown. Only the session ratio is available.")
+            .performScrollTo()
             .assertIsDisplayed()
         capture(appearance, "sleep-efficiency")
         tag("r7a-row-Sleep efficiency").performScrollTo().performClick()
@@ -316,14 +318,15 @@ class M21NativeViewportTest {
                 val offsets =
                     if (metric == LiveMetric.HRV || metric == LiveMetric.RESTING_HR) 0L..6L else 0L..2L step 2
                 val points =
-                    offsets.map { offset ->
-                        LivePoint(
-                            window.today.minusDays(offset),
-                            value + offset,
-                            window.now.minusSeconds(offset * 86400),
-                            setOf("synthetic.fixture"),
-                        )
-                    }.sortedBy { it.day }
+                    offsets
+                        .map { offset ->
+                            LivePoint(
+                                window.today.minusDays(offset),
+                                value + offset,
+                                window.now.minusSeconds(offset * 86400),
+                                setOf("synthetic.fixture"),
+                            )
+                        }.sortedBy { it.day }
                 LiveSeries(LiveStatus.PARTIAL, points)
             } + (LiveMetric.SLEEP_DURATION to LiveSeries(LiveStatus.AVAILABLE, LiveHealthPolicy.sleepPoints(listOf(sleep), window)))
         return LiveSnapshot(window, metrics, listOf(sleep))

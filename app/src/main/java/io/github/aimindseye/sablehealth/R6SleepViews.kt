@@ -79,7 +79,8 @@ internal fun LiveSleepPage(
             SleepHistoryAction(historyExpanded) { historyExpanded = !historyExpanded }
         }
     }
-    if (historyExpanded && (day == null || (showDetails && !stacked))) {
+    val historyAvailable = day == null || (showDetails && !stacked)
+    if (historyExpanded && historyAvailable) {
         HistoryPanel(state, snapshot, listOf(LiveMetric.SLEEP_DURATION), LiveMetric.SLEEP_DURATION)
     }
 }
