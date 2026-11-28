@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -146,6 +147,33 @@ class M2AnalyticsTest {
         check(LiveMetric.entries.all { historyMethod(it).isNotBlank() })
         check("not the lowest" in historyMethod(LiveMetric.RESTING_HR))
         check("not time asleep" in historyMethod(LiveMetric.SLEEP_DURATION))
+    }
+
+    @Test
+    fun narrowObservationListKeepsDateOnlyAndMissingRecordDetailsReachable() {
+        val day = start.atOffset(ZoneOffset.UTC).toLocalDate()
+        val point = LivePoint(day, 35.0, null, emptySet())
+        val readings = mutableStateOf(listOf(HistoryReading(day, point), HistoryReading(day.minusDays(1), null)))
+        show("light") {
+            Column(Modifier.width(280.dp)) {
+                HistoryReadingPages(LiveMetric.HRV, readings.value, ZoneOffset.UTC, "text")
+            }
+        }
+        val first = compose.onNodeWithTag("r10-text-$day")
+        val second = compose.onNodeWithTag("r10-text-${day.minusDays(1)}")
+        val firstBounds = first.fetchSemanticsNode().boundsInRoot
+        val secondBounds = second.fetchSemanticsNode().boundsInRoot
+        check(firstBounds.top < secondBounds.top && firstBounds.left == secondBounds.left)
+        first.performScrollTo().performClick()
+        visible("Timestamp: Not recorded")
+        visible("$day · Writer unknown")
+        compose.onNodeWithText("Close").performClick()
+        second.performScrollTo().performClick()
+        visible("No record")
+        compose.onNodeWithText("Close").performClick()
+        compose.runOnIdle { readings.value = emptyList() }
+        first.assertDoesNotExist()
+        second.assertDoesNotExist()
     }
 
     private fun show(
