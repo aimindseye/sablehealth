@@ -70,18 +70,17 @@ class M21NativeViewportTest {
             linkedMapOf<String, () -> Unit>(
                 "dashboard" to { dashboard(appearance) },
                 "vitals" to { vitals(appearance) },
-                "hrv" to {
-                    tab(Section.VITALS)
-                    history(appearance, LiveMetric.HRV)
-                },
-                "resting-hr" to {
-                    tab(Section.VITALS)
-                    history(appearance, LiveMetric.RESTING_HR)
-                },
+                "hrv-graph" to { historyGraph(appearance, LiveMetric.HRV) },
+                "hrv-text" to { historyText(appearance, LiveMetric.HRV) },
+                "hrv-method" to { historyMethods(appearance, LiveMetric.HRV) },
+                "resting-hr-graph" to { historyGraph(appearance, LiveMetric.RESTING_HR) },
+                "resting-hr-text" to { historyText(appearance, LiveMetric.RESTING_HR) },
+                "resting-hr-method" to { historyMethods(appearance, LiveMetric.RESTING_HR) },
                 "move" to { move(appearance) },
                 "trends" to { trends(appearance) },
                 "sleep-graph" to { sleepGraph(appearance) },
                 "sleep-text" to { sleepText(appearance) },
+                "sleep-efficiency" to { sleepEfficiencyDetails(appearance) },
                 "sources" to { sources(appearance) },
                 "settings" to { settings(appearance) },
             )
@@ -176,7 +175,12 @@ class M21NativeViewportTest {
         listOf("Light · 20 min", "Deep · 20 min", "REM · 20 min", "Awake · 15 min").forEach {
             full(compose.onNodeWithText(it))
         }
-        tag("r7a-row-Sleep efficiency").performClick()
+    }
+
+    private fun sleepEfficiencyDetails(appearance: String) {
+        tab(Section.SLEEP)
+        clickIcon("Text")
+        tag("r7a-row-Sleep efficiency").performScrollTo().performClick()
         compose.onNodeWithText("Asleep / session duration × 100").performScrollTo().assertIsDisplayed()
         compose
             .onNodeWithText("Awake location unknown. Only the session ratio is available.")
@@ -190,6 +194,7 @@ class M21NativeViewportTest {
         clickIcon("Sources")
         compose.onNodeWithText("Health Connect").assertIsDisplayed()
         capture(appearance, "sources")
+        clickIcon("Back")
     }
 
     private fun settings(appearance: String) {
@@ -198,12 +203,17 @@ class M21NativeViewportTest {
         capture(appearance, "settings")
     }
 
-    private fun history(
+    private fun openHistory(metric: LiveMetric) {
+        tab(Section.VITALS)
+        clickIcon("Graphs")
+        tag("r7-metric-${metric.name}").performClick()
+    }
+
+    private fun historyGraph(
         appearance: String,
         metric: LiveMetric,
     ) {
-        clickIcon("Graphs")
-        tag("r7-metric-${metric.name}").performClick()
+        openHistory(metric)
         val chart = compose.onNodeWithContentDescription("${metric.label}, 7 days; gaps are missing data")
         full(chart)
         listOf("All metrics", "Text", "Graphs", "Previous day", "Next day").forEach { full(tag("r7-icon-$it")) }
@@ -216,11 +226,26 @@ class M21NativeViewportTest {
         full(compose.onNodeWithText("7/7 days observed"))
         full(compose.onNodeWithText("Observed mean (excl. today):", substring = true))
         capture(appearance, metric.name.lowercase())
+    }
+
+    private fun historyText(
+        appearance: String,
+        metric: LiveMetric,
+    ) {
+        openHistory(metric)
         clickIcon("Text")
-        chart.assertDoesNotExist()
+        compose.onNodeWithContentDescription("${metric.label}, 7 days; gaps are missing data").assertDoesNotExist()
         capture(appearance, "${metric.name.lowercase()}-text")
         fullReadingGrid("text")
         verifySharedHistoryControls()
+    }
+
+    private fun historyMethods(
+        appearance: String,
+        metric: LiveMetric,
+    ) {
+        openHistory(metric)
+        clickIcon("Text")
         tag("r7a-row-Method and sources").performClick()
         capture(appearance, "${metric.name.lowercase()}-method")
         full(compose.onNodeWithText(historyMethod(metric)))
