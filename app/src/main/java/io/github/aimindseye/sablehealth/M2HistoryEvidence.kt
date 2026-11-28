@@ -1,8 +1,6 @@
 package io.github.aimindseye.sablehealth
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,10 +40,12 @@ internal fun HistoryEvidenceBody(
     if (observed.isEmpty()) {
         R7aNote("No observations in this period.")
     } else {
-        observed.asReversed().forEach { point ->
-            Text(displayValue(metric, point), style = MaterialTheme.typography.labelMedium)
-            R7aNote(observation(point, zone))
-        }
+        HistoryReadingPages(
+            metric,
+            observed.asReversed().map { HistoryReading(it.day, it) },
+            zone,
+            "method",
+        )
     }
 }
 

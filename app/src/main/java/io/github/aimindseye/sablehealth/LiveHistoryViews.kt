@@ -115,6 +115,13 @@ internal fun HistoryPanel(
     val hasPoints = points.any { it != null }
     val metricInHeading = state.section != Section.SLEEP
     val combined = graph && metricInHeading && hasPoints
+    if (methodsExpanded == true) {
+        R6Card(verticalPadding = 2.dp) {
+            HistorySummary(points, days, metric, compact = true)
+            HistoryEvidenceBody(metric, series?.status, points, snapshot.window.zone)
+        }
+        return
+    }
     R6Card(verticalPadding = 2.dp) {
         if (!combined) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -138,9 +145,12 @@ internal fun HistoryPanel(
         }
         HistoryPanelEvidence(metric, series?.status, points, snapshot.window.zone, methodsExpanded)
         if (!graph) {
-            calendar.zip(points).asReversed().forEach { (day, point) ->
-                CompactSummary(day.toString(), point?.let { displayValue(metric, it) } ?: "No record")
-            }
+            HistoryReadingPages(
+                metric,
+                calendar.zip(points).asReversed().map { (day, point) -> HistoryReading(day, point) },
+                snapshot.window.zone,
+                "text",
+            )
         }
     }
 }
@@ -159,7 +169,6 @@ private fun HistoryPanelEvidence(
         }
     } else {
         HistorySummary(points, points.size, metric, compact = true)
-        if (methodsExpanded) HistoryEvidenceBody(metric, status, points, zone)
     }
 }
 

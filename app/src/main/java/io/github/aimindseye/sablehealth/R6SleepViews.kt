@@ -25,6 +25,7 @@ import io.github.aimindseye.sablehealth.core.LiveMetric
 import io.github.aimindseye.sablehealth.core.LiveSleep
 import io.github.aimindseye.sablehealth.core.LiveSnapshot
 import io.github.aimindseye.sablehealth.core.SleepPlotPolicy
+import io.github.aimindseye.sablehealth.core.sleepEfficiency
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
@@ -51,6 +52,7 @@ internal fun LiveSleepPage(
     var details by rememberSaveable(dayName) { mutableStateOf(false) }
     val stacked = graph && state.r6.sleepGraph == "Stacked"
     val showDetails = !graph || details
+    var historyExpanded by rememberSaveable { mutableStateOf(false) }
     R6ModeHeading(
         state,
         titleContent = {
@@ -69,6 +71,7 @@ internal fun LiveSleepPage(
     )
     if (day == null) {
         R6EmptyCard(state, "No sleep sessions yet", "If Health Connect has no sessions, check Google Health export.")
+        R7aGroup("") { SleepHistoryAction(historyExpanded) { historyExpanded = !historyExpanded } }
     } else if (stacked) {
         PeriodChoice(state.r6.period(Section.SLEEP)) { state.r6.choosePeriod(Section.SLEEP, it) }
         val period = state.r6.period(Section.SLEEP)
@@ -77,9 +80,13 @@ internal fun LiveSleepPage(
         val points = calendar(snapshot, period).map { series?.on(it) }
         M2HistoryEvidence(LiveMetric.SLEEP_DURATION, series?.status, points, snapshot.window.zone)
     } else {
-        SelectedSleepSession(state, snapshot, day, !showDetails)
+        SelectedSleepSession(state, snapshot, day, !showDetails) {
+            SleepHistoryAction(historyExpanded) { historyExpanded = !historyExpanded }
+        }
     }
-    if (day == null || (showDetails && !stacked)) SleepHistoryDisclosure(state, snapshot)
+    if (historyExpanded && (day == null || (showDetails && !stacked))) {
+        HistoryPanel(state, snapshot, listOf(LiveMetric.SLEEP_DURATION), LiveMetric.SLEEP_DURATION)
+    }
 }
 
 @Composable
@@ -105,6 +112,7 @@ private fun SelectedSleepSession(
     snapshot: LiveSnapshot,
     day: LocalDate,
     graph: Boolean,
+    historyAction: @Composable () -> Unit,
 ) {
     val sessions = snapshot.sleeps.filter { snapshot.window.day(it.end) == day }
     var index by rememberSaveable(day) { mutableIntStateOf(0) }
@@ -113,19 +121,15 @@ private fun SelectedSleepSession(
         val options = sessions.indices.map { "Session ${it + 1}" }
         R6Choice("Sleep session", options[selected], options, { index = options.indexOf(it) })
     }
-    SleepSessionCard(sessions[selected], snapshot.window.zone, graph, state.r6)
+    SleepSessionCard(sessions[selected], snapshot.window.zone, graph, state.r6, historyAction)
 }
 
 @Composable
-private fun SleepHistoryDisclosure(
-    state: SableAppState,
-    snapshot: LiveSnapshot,
+private fun SleepHistoryAction(
+    expanded: Boolean,
+    toggle: () -> Unit,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    R7aGroup("") {
-        R7aRow("Sleep history", if (expanded) "Hide" else "Open", action = { expanded = !expanded })
-    }
-    if (expanded) HistoryPanel(state, snapshot, listOf(LiveMetric.SLEEP_DURATION), LiveMetric.SLEEP_DURATION)
+    R7aRow("Sleep history", if (expanded) "Hide" else "Open", action = toggle)
 }
 
 @Composable
@@ -144,6 +148,7 @@ private fun SleepSessionCard(
     zone: ZoneId,
     graph: Boolean,
     preferences: R6Preferences,
+    historyAction: @Composable () -> Unit,
 ) {
     val seconds = SleepPlotPolicy.secondsByStage(session)
     val asleep = seconds.filterKeys { it in asleepStageNames }.values.sum()
@@ -175,15 +180,40 @@ private fun SleepSessionCard(
         if (!graph) {
             SleepTotals(session, seconds, asleep)
             M2SleepDetails(session)
-            if (seconds.isNotEmpty()) {
-                var journal by rememberSaveable(session.start.toString(), session.end.toString()) {
-                    mutableStateOf(false)
-                }
-                R7aRow("Recorded stages", if (journal) "Hide" else "Open", action = { journal = !journal })
-                if (journal) R6SleepJournal(session, zone)
+            SleepTextActions(session, zone, seconds.isNotEmpty(), historyAction)
+        }
+    }
+}
+
+@Composable
+private fun SleepTextActions(
+    session: LiveSleep,
+    zone: ZoneId,
+    hasStages: Boolean,
+    historyAction: @Composable () -> Unit,
+) {
+    var journal by rememberSaveable(session.start.toString(), session.end.toString()) {
+        mutableStateOf(false)
+    }
+    val recorded: @Composable () -> Unit = {
+        if (hasStages) {
+            R7aRow("Recorded stages", if (journal) "Hide" else "Open", action = { journal = !journal })
+        }
+    }
+    BoxWithConstraints {
+        if (maxWidth >= STAGE_COLUMN_MIN_WIDTH.dp && LocalConfiguration.current.fontScale <= STAGE_MAX_FONT_SCALE) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.weight(1f)) { recorded() }
+                Box(Modifier.weight(1f)) { historyAction() }
+            }
+        } else {
+            Column {
+                recorded()
+                historyAction()
             }
         }
     }
+    if (hasStages && journal) R6SleepJournal(session, zone)
 }
 
 @Composable
@@ -195,8 +225,11 @@ private fun SleepTotals(
     val duration = Duration.between(session.start, session.end).seconds
     Text("Session: ${r7HoursMinutes(duration)}", style = MaterialTheme.typography.labelMedium)
     if (seconds.isNotEmpty()) {
-        if (seconds.keys.any { it in asleepStageNames }) {
-            Text("Recorded asleep: ${asleep / SECONDS_PER_MINUTE} min · gaps unknown")
+        if (sleepEfficiency(session).sessionPercent == null && seconds.keys.any { it in asleepStageNames }) {
+            Text(
+                "Recorded asleep: ${asleep / SECONDS_PER_MINUTE} min · incomplete stages",
+                style = MaterialTheme.typography.labelSmall,
+            )
         }
         val gap = (duration - seconds.values.sum()).coerceAtLeast(0)
         if (gap > 0) Text("Unrecorded: ${r7HoursMinutes(gap)}", style = MaterialTheme.typography.labelSmall)
