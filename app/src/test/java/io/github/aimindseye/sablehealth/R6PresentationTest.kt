@@ -97,7 +97,7 @@ class R6PresentationTest {
 
     private fun verifySleepViews(state: SableAppState) {
         compose.onNodeWithContentDescription("Sleep details").performScrollTo().performClick()
-        visible("Recorded asleep: 50 min · gaps unknown")
+        visible("Recorded asleep: 50 min · incomplete stages")
         compose.onNodeWithContentDescription("Sleep details").performScrollTo().performClick()
         compose
             .onNodeWithContentDescription("Sleep stage transitions with recorded times")

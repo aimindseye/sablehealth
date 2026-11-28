@@ -326,6 +326,47 @@ class LiveGraphViewportTest {
         compose.onNodeWithText(historyMethod(LiveMetric.HRV)).performScrollTo().assertIsDisplayed()
     }
 
+    @Test
+    fun compactTextAndMethodPagesKeepAllDatesAndProvenanceAccessible() {
+        val state = state()
+        state.section = Section.VITALS
+        state.chooseViewMode(Section.VITALS, ViewMode.TEXT)
+        val points =
+            (0L..5L).map { offset ->
+                LivePoint(
+                    window.today.minusDays(offset),
+                    30.0 + offset,
+                    window.now.minusSeconds(offset * 86400),
+                    setOf("fixture.writer"),
+                )
+            }
+        val series = LiveSeries(LiveStatus.PARTIAL, points)
+        load(state, LiveSnapshot(window, mapOf(LiveMetric.HRV to series), emptyList()))
+        show(state)
+        compose.onNodeWithTag("r7-metric-HRV").performClick()
+        val today = compose.onNodeWithTag("r10-text-${window.today}")
+        val yesterday = compose.onNodeWithTag("r10-text-${window.today.minusDays(1)}")
+        val left = today.fetchSemanticsNode().boundsInRoot
+        val right = yesterday.fetchSemanticsNode().boundsInRoot
+        check(left.top == right.top && left.right <= right.left)
+        compose.onNodeWithText("Page 1/2").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Next observations").performClick()
+        val missing = compose.onNodeWithTag("r10-text-${window.today.minusDays(6)}")
+        missing.assertIsDisplayed().performClick()
+        compose.onNodeWithText("No record").assertIsDisplayed()
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithTag("r7a-row-Method and sources").performClick()
+        today.assertDoesNotExist()
+        val first = compose.onNodeWithTag("r10-method-${window.today}")
+        first.assertIsDisplayed().performClick()
+        compose.onNodeWithText("Timestamp: ${window.now.atZone(window.zone)}").assertIsDisplayed()
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithContentDescription("Next observations").performClick()
+        compose.onNodeWithTag("r10-method-${window.today.minusDays(5)}").assertIsDisplayed()
+        compose.onNodeWithTag("r7a-row-Method and sources").performClick()
+        compose.onNodeWithText("Page 1/2").assertIsDisplayed()
+    }
+
     private fun state(): SableAppState {
         val preferences = compose.activity.getSharedPreferences("r6-viewport", Context.MODE_PRIVATE)
         preferences.edit().clear().commit()

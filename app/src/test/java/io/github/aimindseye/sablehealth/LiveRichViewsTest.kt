@@ -90,7 +90,8 @@ class LiveRichViewsTest {
         load(state, richSnapshot())
         show { LiveHealthPage(state) }
         compose.onNodeWithContentDescription("Sleep details").performScrollTo().performClick()
-        visible("Recorded asleep: 60 min · gaps unknown")
+        visible("1h 0m asleep")
+        visible("100%")
         visible("Deep · 60 min")
         check(compose.onAllNodesWithTag("r7a-row-Sleep efficiency").fetchSemanticsNodes().size == 1)
         compose.onNodeWithContentDescription("Sleep details").performScrollTo().performClick()
@@ -190,7 +191,8 @@ class LiveRichViewsTest {
                 Column(Modifier.width(560.dp)) { LiveHealthPage(state) }
             }
         }
-        visible("Recorded asleep: 60 min · gaps unknown")
+        visible("1h 0m asleep")
+        visible("100%")
         visible("Light · 10 min")
         visible("Deep · 20 min")
         visible("REM · 30 min")

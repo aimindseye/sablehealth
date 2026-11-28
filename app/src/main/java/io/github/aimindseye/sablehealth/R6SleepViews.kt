@@ -73,12 +73,7 @@ internal fun LiveSleepPage(
         R6EmptyCard(state, "No sleep sessions yet", "If Health Connect has no sessions, check Google Health export.")
         R7aGroup("") { SleepHistoryAction(historyExpanded) { historyExpanded = !historyExpanded } }
     } else if (stacked) {
-        PeriodChoice(state.r6.period(Section.SLEEP)) { state.r6.choosePeriod(Section.SLEEP, it) }
-        val period = state.r6.period(Section.SLEEP)
-        R6SleepHistoryBars(snapshot, period)
-        val series = snapshot.metrics[LiveMetric.SLEEP_DURATION]
-        val points = calendar(snapshot, period).map { series?.on(it) }
-        M2HistoryEvidence(LiveMetric.SLEEP_DURATION, series?.status, points, snapshot.window.zone)
+        StackedSleepHistory(state, snapshot)
     } else {
         SelectedSleepSession(state, snapshot, day, !showDetails) {
             SleepHistoryAction(historyExpanded) { historyExpanded = !historyExpanded }
@@ -87,6 +82,19 @@ internal fun LiveSleepPage(
     if (historyExpanded && (day == null || (showDetails && !stacked))) {
         HistoryPanel(state, snapshot, listOf(LiveMetric.SLEEP_DURATION), LiveMetric.SLEEP_DURATION)
     }
+}
+
+@Composable
+private fun StackedSleepHistory(
+    state: SableAppState,
+    snapshot: LiveSnapshot,
+) {
+    val period = state.r6.period(Section.SLEEP)
+    PeriodChoice(period) { state.r6.choosePeriod(Section.SLEEP, it) }
+    R6SleepHistoryBars(snapshot, period)
+    val series = snapshot.metrics[LiveMetric.SLEEP_DURATION]
+    val points = calendar(snapshot, period).map { series?.on(it) }
+    M2HistoryEvidence(LiveMetric.SLEEP_DURATION, series?.status, points, snapshot.window.zone)
 }
 
 @Composable

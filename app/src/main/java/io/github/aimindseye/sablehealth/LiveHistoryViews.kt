@@ -54,7 +54,7 @@ private fun HistoryDetail(
     metrics: List<LiveMetric>,
     metric: LiveMetric,
 ) {
-    var methodsExpanded by remember(metric) { mutableStateOf(false) }
+    var methodsExpanded by remember(metric, state.modeFor(state.section)) { mutableStateOf(false) }
     val windowWidth =
         with(LocalDensity.current) {
             LocalWindowInfo.current.containerSize.width
@@ -80,8 +80,26 @@ private fun HistoryDetail(
             }
         },
     )
-    val expanded = if (inlineMethods) methodsExpanded else null
-    HistoryPanel(state, snapshot, metrics, metric, expanded)
+    if (inlineMethods && methodsExpanded) {
+        CompactHistoryMethods(state, snapshot, metric)
+    } else {
+        HistoryPanel(state, snapshot, metrics, metric, inlineMethods)
+    }
+}
+
+@Composable
+private fun CompactHistoryMethods(
+    state: SableAppState,
+    snapshot: LiveSnapshot,
+    metric: LiveMetric,
+) {
+    val days = state.r6.period(state.section)
+    val series = snapshot.metrics[metric]
+    val points = calendar(snapshot, days).map { series?.on(it) }
+    R6Card(verticalPadding = 2.dp) {
+        HistorySummary(points, days, metric, compact = true)
+        HistoryEvidenceBody(metric, series?.status, points, snapshot.window.zone)
+    }
 }
 
 @Composable
@@ -103,7 +121,7 @@ internal fun HistoryPanel(
     snapshot: LiveSnapshot,
     metrics: List<LiveMetric>,
     metric: LiveMetric,
-    methodsExpanded: Boolean? = null,
+    inlineMethods: Boolean = false,
 ) {
     val days = state.r6.period(state.section)
     val calendar = calendar(snapshot, days)
@@ -115,13 +133,6 @@ internal fun HistoryPanel(
     val hasPoints = points.any { it != null }
     val metricInHeading = state.section != Section.SLEEP
     val combined = graph && metricInHeading && hasPoints
-    if (methodsExpanded == true) {
-        R6Card(verticalPadding = 2.dp) {
-            HistorySummary(points, days, metric, compact = true)
-            HistoryEvidenceBody(metric, series?.status, points, snapshot.window.zone)
-        }
-        return
-    }
     R6Card(verticalPadding = 2.dp) {
         if (!combined) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -143,7 +154,7 @@ internal fun HistoryPanel(
         } else if (graph) {
             R6HistoryChart(calendar, points, metric, kind, options = if (combined) options else null)
         }
-        HistoryPanelEvidence(metric, series?.status, points, snapshot.window.zone, methodsExpanded)
+        HistoryPanelEvidence(metric, series?.status, points, snapshot.window.zone, inlineMethods)
         if (!graph) {
             HistoryReadingPages(
                 metric,
@@ -161,9 +172,9 @@ private fun HistoryPanelEvidence(
     status: LiveStatus?,
     points: List<LivePoint?>,
     zone: ZoneId,
-    methodsExpanded: Boolean?,
+    inlineMethods: Boolean,
 ) {
-    if (methodsExpanded == null) {
+    if (!inlineMethods) {
         M2HistoryEvidence(metric, status, points, zone) {
             HistorySummary(points, points.size, metric, compact = false)
         }

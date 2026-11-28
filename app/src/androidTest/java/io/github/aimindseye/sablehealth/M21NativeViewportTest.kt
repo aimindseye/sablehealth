@@ -105,7 +105,15 @@ class M21NativeViewportTest {
         full(tag("r7-sleep-summary"))
         full(tag("r7a-row-Sleep efficiency"))
         full(tag("r7a-row-Recorded stages"))
+        full(tag("r7a-row-Sleep history"))
+        compose.onNodeWithText("Session-based estimate").assertIsDisplayed()
         capture(appearance, "sleep-text")
+        tag("r7a-row-Sleep efficiency").performClick()
+        compose.onNodeWithText("Asleep / session duration × 100").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Awake location unknown. Only the session ratio is available.").performScrollTo()
+            .assertIsDisplayed()
+        capture(appearance, "sleep-efficiency")
+        tag("r7a-row-Sleep efficiency").performScrollTo().performClick()
         clickIcon("Sources")
         compose.onNodeWithText("Health Connect").assertIsDisplayed()
         capture(appearance, "sources")
@@ -130,15 +138,38 @@ class M21NativeViewportTest {
         val methodBounds = methods.fetchSemanticsNode().boundsInRoot
         val dayBounds = tag("r7-icon-Previous day").fetchSemanticsNode().boundsInRoot
         check(methodBounds.bottom <= dayBounds.top + 1f) { "Methods must remain in the history heading" }
-        full(compose.onNodeWithText("2/7 days observed"))
+        full(compose.onNodeWithText("7/7 days observed"))
         full(compose.onNodeWithText("Observed mean (excl. today):", substring = true))
         capture(appearance, metric.name.lowercase())
         clickIcon("Text")
         chart.assertDoesNotExist()
-        tag("r7a-row-Method and sources").performScrollTo().performClick()
-        compose.onNodeWithText(historyMethod(metric)).performScrollTo().assertIsDisplayed()
+        fullReadingGrid("text")
+        capture(appearance, "${metric.name.lowercase()}-text")
+        tag("r7a-row-Method and sources").performClick()
+        full(compose.onNodeWithText(historyMethod(metric)))
+        fullReadingGrid("method")
+        capture(appearance, "${metric.name.lowercase()}-method")
+        tag("r10-method-${window.today}").performClick()
+        compose.onNodeWithText("Timestamp: ${window.now.atZone(window.zone)}").assertIsDisplayed()
+        compose.onNodeWithText("Close").performClick()
+        clickIcon("Next observations")
+        full(tag("r10-method-${window.today.minusDays(6)}"))
+        tag("r7a-row-Method and sources").performClick()
         clickIcon("All metrics")
         clickIcon("Graphs")
+    }
+
+    private fun fullReadingGrid(kind: String) {
+        val readings = (0L..3L).map { tag("r10-$kind-${window.today.minusDays(it)}") }
+        readings.forEach { full(it) }
+        val first = readings[0].fetchSemanticsNode().boundsInRoot
+        val second = readings[1].fetchSemanticsNode().boundsInRoot
+        val third = readings[2].fetchSemanticsNode().boundsInRoot
+        check(first.top == second.top && first.right <= second.left) { "Expected two observations per row" }
+        check(third.top >= first.bottom) { "Expected second row" }
+        full(tag("r7-icon-Previous observations"))
+        full(tag("r7-icon-Next observations"))
+        full(compose.onNodeWithText("Page 1/2"))
     }
 
     private fun tab(section: Section) {
@@ -267,7 +298,7 @@ class M21NativeViewportTest {
                 start,
                 end,
                 "synthetic.fixture",
-                listOf(LiveStage(start, middle, "Deep"), LiveStage(middle, end, "Awake in bed")),
+                listOf(LiveStage(start, middle, "Deep"), LiveStage(middle, end, "Awake")),
             )
         val metrics =
             LiveMetric.entries.associateWith { metric ->
@@ -278,11 +309,16 @@ class M21NativeViewportTest {
                         LiveMetric.HRV -> 28.0
                         else -> 42.0
                     }
+                val offsets = if (metric == LiveMetric.HRV || metric == LiveMetric.RESTING_HR) (0L..6L) else 0L..2L step 2
                 val points =
-                    listOf(
-                        LivePoint(window.today.minusDays(2), value, window.now.minusSeconds(172800), setOf("synthetic.fixture")),
-                        LivePoint(window.today, value, window.now, setOf("synthetic.fixture")),
-                    )
+                    offsets.map { offset ->
+                        LivePoint(
+                            window.today.minusDays(offset),
+                            value + offset,
+                            window.now.minusSeconds(offset * 86400),
+                            setOf("synthetic.fixture"),
+                        )
+                    }.sortedBy { it.day }
                 LiveSeries(LiveStatus.PARTIAL, points)
             } + (LiveMetric.SLEEP_DURATION to LiveSeries(LiveStatus.AVAILABLE, LiveHealthPolicy.sleepPoints(listOf(sleep), window)))
         return LiveSnapshot(window, metrics, listOf(sleep))
