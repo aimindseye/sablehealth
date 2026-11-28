@@ -43,6 +43,7 @@ internal fun HistoryReadingPages(
     readings: List<HistoryReading>,
     zone: ZoneId,
     kind: String,
+    controls: (@Composable () -> Unit)? = null,
 ) {
     if (readings.isEmpty()) return
     var selected by remember(metric, readings) { mutableStateOf<HistoryReading?>(null) }
@@ -52,8 +53,8 @@ internal fun HistoryReadingPages(
         var index by remember(metric, readings.map { it.day }, compact) { mutableIntStateOf(0) }
         val page = index.coerceIn(pages.indices)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (pages.size > 1) {
-                HistoryPageControls(page, pages.size) { index = it }
+            if (pages.size > 1 || controls != null) {
+                HistoryPageControls(page, pages.size, controls) { index = it }
             }
             ReadingRows(metric, pages[page], if (compact) 2 else 1, kind) { selected = it }
         }
@@ -65,14 +66,21 @@ internal fun HistoryReadingPages(
 private fun HistoryPageControls(
     page: Int,
     count: Int,
+    controls: (@Composable () -> Unit)?,
     choose: (Int) -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        R6IconButton("Previous observations", R.drawable.ic_r6_back, { choose((page - 1).coerceAtLeast(0)) })
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            Text("Page ${page + 1}/$count", style = MaterialTheme.typography.labelMedium)
+    Row(
+        Modifier.fillMaxWidth().testTag("r10-history-page-controls"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        controls?.invoke()
+        if (count > 1) {
+            R6IconButton("Previous observations", R.drawable.ic_r6_back, { choose((page - 1).coerceAtLeast(0)) })
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Text("Page ${page + 1}/$count", style = MaterialTheme.typography.labelMedium)
+            }
+            R6IconButton("Next observations", R.drawable.ic_r6_next, { choose((page + 1).coerceAtMost(count - 1)) })
         }
-        R6IconButton("Next observations", R.drawable.ic_r6_next, { choose((page + 1).coerceAtMost(count - 1)) })
     }
 }
 

@@ -102,12 +102,12 @@ class M21NativeViewportTest {
         tag("r7a-row-Sleep efficiency").performScrollTo().assertIsDisplayed()
         clickIcon("Sleep details")
         clickIcon("Text")
+        capture(appearance, "sleep-text")
         full(tag("r7-sleep-summary"))
         full(tag("r7a-row-Sleep efficiency"))
         full(tag("r7a-row-Recorded stages"))
         full(tag("r7a-row-Sleep history"))
-        compose.onNodeWithText("Session-based estimate").assertIsDisplayed()
-        capture(appearance, "sleep-text")
+        full(compose.onNodeWithText("Session-based estimate"))
         tag("r7a-row-Sleep efficiency").performClick()
         compose.onNodeWithText("Asleep / session duration × 100").performScrollTo().assertIsDisplayed()
         compose
@@ -145,12 +145,13 @@ class M21NativeViewportTest {
         capture(appearance, metric.name.lowercase())
         clickIcon("Text")
         chart.assertDoesNotExist()
-        fullReadingGrid("text")
         capture(appearance, "${metric.name.lowercase()}-text")
+        fullReadingGrid("text")
+        verifySharedHistoryControls()
         tag("r7a-row-Method and sources").performClick()
+        capture(appearance, "${metric.name.lowercase()}-method")
         full(compose.onNodeWithText(historyMethod(metric)))
         fullReadingGrid("method")
-        capture(appearance, "${metric.name.lowercase()}-method")
         tag("r10-method-${window.today}").performClick()
         compose.onNodeWithText("Timestamp: ${window.now.atZone(window.zone)}").assertIsDisplayed()
         compose.onNodeWithText("Close").performClick()
@@ -159,6 +160,23 @@ class M21NativeViewportTest {
         tag("r7a-row-Method and sources").performClick()
         clickIcon("All metrics")
         clickIcon("Graphs")
+    }
+
+    private fun verifySharedHistoryControls() {
+        val pager = tag("r10-history-page-controls")
+        full(pager)
+        val bounds = pager.fetchSemanticsNode().boundsInRoot
+        val controls =
+            listOf(
+                tag("r7-choice-History period"),
+                tag("r7-icon-Previous observations"),
+                tag("r7-icon-Next observations"),
+            )
+        controls.forEach {
+            full(it)
+            val control = it.fetchSemanticsNode().boundsInRoot
+            check(control.top >= bounds.top && control.bottom <= bounds.bottom)
+        }
     }
 
     private fun fullReadingGrid(kind: String) {

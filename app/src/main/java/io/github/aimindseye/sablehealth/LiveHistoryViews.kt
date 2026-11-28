@@ -120,8 +120,9 @@ internal fun HistoryPanel(
     val hasPoints = points.any { it != null }
     val metricInHeading = state.section != Section.SLEEP
     val combined = graph && metricInHeading && hasPoints
+    val periodInPager = !graph && inlineMethods
     R6Card(verticalPadding = 2.dp) {
-        if (!combined) {
+        if (!(combined || periodInPager)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!metricInHeading) {
                     Box(Modifier.weight(1f)) {
@@ -148,6 +149,7 @@ internal fun HistoryPanel(
                 calendar.zip(points).asReversed().map { (day, point) -> HistoryReading(day, point) },
                 snapshot.window.zone,
                 "text",
+                controls = if (periodInPager) options else null,
             )
         }
     }

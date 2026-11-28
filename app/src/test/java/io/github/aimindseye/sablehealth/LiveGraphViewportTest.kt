@@ -349,6 +349,7 @@ class LiveGraphViewportTest {
         val left = today.fetchSemanticsNode().boundsInRoot
         val right = yesterday.fetchSemanticsNode().boundsInRoot
         check(left.top == right.top && left.right <= right.left)
+        verifySharedHistoryControls()
         compose.onNodeWithText("Page 1/2").assertIsDisplayed()
         compose.onNodeWithContentDescription("Next observations").performClick()
         val missing = compose.onNodeWithTag("r10-text-${window.today.minusDays(6)}")
@@ -372,6 +373,20 @@ class LiveGraphViewportTest {
         compose.onNodeWithTag("r10-text-${window.today.minusDays(29)}").assertIsDisplayed()
         compose.onNodeWithContentDescription("Next observations").performClick()
         compose.onNodeWithText("Page 8/8").assertIsDisplayed()
+    }
+
+    private fun verifySharedHistoryControls() {
+        val pager = compose.onNodeWithTag("r10-history-page-controls", useUnmergedTree = true)
+        val row = pager.fetchSemanticsNode().boundsInRoot
+        listOf("History period", "Previous observations", "Next observations").forEach { label ->
+            val node = compose.onNodeWithContentDescription(label).fetchSemanticsNode()
+            check(node.boundsInRoot.top >= row.top && node.boundsInRoot.bottom <= row.bottom)
+            check(node.boundsInRoot.height >= node.size.height - 1f)
+        }
+        (0L..3L).forEach { offset ->
+            val node = compose.onNodeWithTag("r10-text-${window.today.minusDays(offset)}").fetchSemanticsNode()
+            check(node.boundsInRoot.height >= node.size.height - 1f)
+        }
     }
 
     private fun state(): SableAppState {
