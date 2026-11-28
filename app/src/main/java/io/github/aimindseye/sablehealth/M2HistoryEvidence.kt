@@ -1,16 +1,22 @@
 package io.github.aimindseye.sablehealth
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import io.github.aimindseye.sablehealth.core.LiveMetric
 import io.github.aimindseye.sablehealth.core.LivePoint
+import io.github.aimindseye.sablehealth.core.LiveSnapshot
 import io.github.aimindseye.sablehealth.core.LiveStatus
 import java.time.ZoneId
+
+private const val METHOD_COVERAGE_WIDTH = 160
 
 @Composable
 internal fun M2HistoryEvidence(
@@ -18,21 +24,53 @@ internal fun M2HistoryEvidence(
     status: LiveStatus?,
     points: List<LivePoint?>,
     zone: ZoneId,
+    summary: (@Composable () -> Unit)? = null,
 ) {
     var expanded by remember(metric) { mutableStateOf(false) }
-    R7aRow("Method and sources", action = { expanded = !expanded })
-    if (expanded) {
-        R7aNote(historyMethod(metric))
-        R7aNote("Coverage: ${status?.label ?: "Not loaded"} · method v1")
-        val observed = points.filterNotNull()
-        if (observed.isEmpty()) {
-            R7aNote("No observations in this period.")
-        } else {
-            observed.asReversed().forEach { point ->
-                Text(displayValue(metric, point), style = MaterialTheme.typography.labelMedium)
-                R7aNote(observation(point, zone))
-            }
-        }
+    Column {
+        summary?.invoke()
+        R7aRow("Method and sources", action = { expanded = !expanded })
+    }
+    if (expanded) HistoryEvidenceBody(metric, status, points, zone)
+}
+
+@Composable
+internal fun HistoryEvidenceBody(
+    metric: LiveMetric,
+    status: LiveStatus?,
+    points: List<LivePoint?>,
+    zone: ZoneId,
+) {
+    R7aNote(historyMethod(metric))
+    val coverage = "Coverage: ${status?.label ?: "Not loaded"} · method v1"
+    val observed = points.filterNotNull()
+    if (observed.isEmpty()) {
+        R7aNote(coverage)
+        R7aNote("No observations in this period.")
+    } else {
+        HistoryReadingPages(
+            metric,
+            observed.asReversed().map { HistoryReading(it.day, it) },
+            zone,
+            "method",
+            controls = {
+                Box(Modifier.widthIn(max = METHOD_COVERAGE_WIDTH.dp)) { R7aNote(coverage) }
+            },
+        )
+    }
+}
+
+@Composable
+internal fun CompactHistoryMethods(
+    state: SableAppState,
+    snapshot: LiveSnapshot,
+    metric: LiveMetric,
+) {
+    val days = state.r6.period(state.section)
+    val series = snapshot.metrics[metric]
+    val points = calendar(snapshot, days).map { series?.on(it) }
+    R6Card(verticalPadding = 2.dp) {
+        HistoryEvidenceBody(metric, series?.status, points, snapshot.window.zone)
     }
 }
 

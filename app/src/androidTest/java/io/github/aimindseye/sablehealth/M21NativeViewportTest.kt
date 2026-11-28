@@ -1,0 +1,461 @@
+package io.github.aimindseye.sablehealth
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.os.SystemClock
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.core.view.WindowCompat
+import androidx.test.platform.app.InstrumentationRegistry
+import io.github.aimindseye.sablehealth.core.DashboardWidget
+import io.github.aimindseye.sablehealth.core.DeviceProfile
+import io.github.aimindseye.sablehealth.core.LiveHealthPolicy
+import io.github.aimindseye.sablehealth.core.LiveMetric
+import io.github.aimindseye.sablehealth.core.LivePoint
+import io.github.aimindseye.sablehealth.core.LiveSeries
+import io.github.aimindseye.sablehealth.core.LiveSleep
+import io.github.aimindseye.sablehealth.core.LiveSnapshot
+import io.github.aimindseye.sablehealth.core.LiveStage
+import io.github.aimindseye.sablehealth.core.LiveStatus
+import io.github.aimindseye.sablehealth.core.LiveWindow
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.math.abs
+
+/** Native synthetic-only viewport exercise. Never starts MainActivity or reads Health Connect. */
+class M21NativeViewportTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+    private val window = LiveWindow(Instant.parse("2026-11-26T20:00:00Z"), ZoneOffset.UTC)
+
+    @Test
+    fun lightQ25() = exercise("light")
+
+    @Test
+    fun darkQ25() = exercise("dark")
+
+    private fun exercise(appearance: String) {
+        val current = mutableStateOf(fixtureState(appearance))
+        compose.setContent {
+            SableHealthTheme(appearance) {
+                Surface(Modifier.fillMaxSize()) {
+                    key(current.value) {
+                        Box { HealthAppContent(current.value, DeviceProfile.Q25) }
+                    }
+                }
+            }
+        }
+        val failures = mutableListOf<String>()
+        val cases =
+            linkedMapOf<String, () -> Unit>(
+                "dashboard" to { dashboard(appearance) },
+                "vitals" to { vitals(appearance) },
+                "hrv-graph" to { historyGraph(appearance, LiveMetric.HRV) },
+                "hrv-text" to { historyText(appearance, LiveMetric.HRV) },
+                "hrv-method" to { historyMethods(appearance, LiveMetric.HRV) },
+                "resting-hr-graph" to { historyGraph(appearance, LiveMetric.RESTING_HR) },
+                "resting-hr-text" to { historyText(appearance, LiveMetric.RESTING_HR) },
+                "resting-hr-method" to { historyMethods(appearance, LiveMetric.RESTING_HR) },
+                "move" to { move(appearance) },
+                "trends" to { trends(appearance) },
+                "sleep-graph" to { sleepGraph(appearance) },
+                "sleep-text" to { sleepText(appearance) },
+                "sleep-efficiency" to { sleepEfficiencyDetails(appearance) },
+                "sources" to { sources(appearance) },
+                "settings" to { settings(appearance) },
+            )
+        cases.entries.forEachIndexed { index, (name, run) ->
+            if (index > 0) {
+                val next = fixtureState(appearance)
+                compose.runOnIdle { current.value = next }
+                compose.waitForIdle()
+            }
+            runScreenGroup(name, failures, run)
+        }
+        check(failures.isEmpty()) { "HOLD_NATIVE_GROUPS: ${failures.joinToString("\n")}" }
+    }
+
+    private fun runScreenGroup(
+        name: String,
+        failures: MutableList<String>,
+        run: () -> Unit,
+    ) {
+        try {
+            run()
+        } catch (failure: AssertionError) {
+            failures.add("$name: ${failure.message}")
+        } catch (failure: IllegalStateException) {
+            failures.add("$name: ${failure.message}")
+        }
+    }
+
+    private fun dashboard(appearance: String) {
+        DashboardWidget.entries
+            .filter {
+                it in listOf(DashboardWidget.STEPS, DashboardWidget.HEART_RATE, DashboardWidget.SLEEP_STAGES, DashboardWidget.HRV)
+            }.forEach { full(tag("r7-widget-${it.name}")) }
+        capture(appearance, "dashboard")
+    }
+
+    private fun vitals(appearance: String) {
+        tab(Section.VITALS)
+        listOf(LiveMetric.HEART_RATE, LiveMetric.RESTING_HR, LiveMetric.HRV, LiveMetric.RESPIRATORY_RATE).forEach {
+            full(tag("r7-metric-${it.name}"))
+        }
+        capture(appearance, "vitals")
+    }
+
+    private fun move(appearance: String) {
+        tab(Section.MOVE)
+        full(tag("r7-metric-STEPS"))
+        full(tag("r7-metric-DISTANCE"))
+        full(tag("r7-metric-CALORIES"))
+        full(tag("r7-metric-ACTIVE_CALORIES"))
+        capture(appearance, "move")
+        clickIcon("Next metrics")
+        full(tag("r7-metric-EXERCISE_SESSIONS"))
+        full(tag("r7a-row-Heart-rate zones"))
+        capture(appearance, "move-more")
+    }
+
+    private fun trends(appearance: String) {
+        tab(Section.TRENDS)
+        listOf(LiveMetric.STEPS, LiveMetric.DISTANCE, LiveMetric.ACTIVE_CALORIES, LiveMetric.CALORIES).forEach {
+            full(tag("r7-metric-${it.name}"))
+        }
+        capture(appearance, "trends")
+        clickIcon("Next metrics")
+        clickIcon("Next metrics")
+        clickIcon("Next metrics")
+        full(tag("r7-metric-SKIN_TEMPERATURE"))
+    }
+
+    private fun sleepGraph(appearance: String) {
+        tab(Section.SLEEP)
+        full(tag("r7-sleep-summary"))
+        full(compose.onNodeWithContentDescription("Sleep stage transitions with recorded times"))
+        listOf("Previous stage", "Next stage", "Sleep details").forEach { full(tag("r7-icon-$it")) }
+        full(tag("r7-choice-Transition labels"))
+        capture(appearance, "sleep")
+        clickIcon("Sleep details")
+        tag("r7a-row-Sleep efficiency").performScrollTo().assertIsDisplayed()
+        clickIcon("Sleep details")
+    }
+
+    private fun sleepText(appearance: String) {
+        tab(Section.SLEEP)
+        clickIcon("Text")
+        capture(appearance, "sleep-text")
+        full(tag("r7-sleep-summary"))
+        full(tag("r7a-row-Sleep efficiency"))
+        full(tag("r7a-row-Recorded stages"))
+        full(tag("r7a-row-Sleep history"))
+        full(compose.onNodeWithText("Session-based estimate"))
+        full(compose.onNodeWithText("80%"))
+        listOf("Light · 20 min", "Deep · 20 min", "REM · 20 min", "Awake · 15 min").forEach {
+            full(compose.onNodeWithText(it))
+        }
+    }
+
+    private fun sleepEfficiencyDetails(appearance: String) {
+        tab(Section.SLEEP)
+        clickIcon("Text")
+        tag("r7a-row-Sleep efficiency").performScrollTo().performClick()
+        compose.onNodeWithText("Asleep / session duration × 100").performScrollTo().assertIsDisplayed()
+        compose
+            .onNodeWithText("Awake location unknown. Only the session ratio is available.")
+            .performScrollTo()
+            .assertIsDisplayed()
+        capture(appearance, "sleep-efficiency")
+        tag("r7a-row-Sleep efficiency").performScrollTo().performClick()
+    }
+
+    private fun sources(appearance: String) {
+        clickIcon("Sources")
+        compose.onNodeWithText("Health Connect").assertIsDisplayed()
+        capture(appearance, "sources")
+        clickIcon("Back")
+    }
+
+    private fun settings(appearance: String) {
+        clickIcon("Settings")
+        compose.onNodeWithText("Dashboard widgets").assertIsDisplayed()
+        capture(appearance, "settings")
+    }
+
+    private fun openHistory(metric: LiveMetric) {
+        tab(Section.VITALS)
+        clickIcon("Graphs")
+        tag("r7-metric-${metric.name}").performClick()
+    }
+
+    private fun historyGraph(
+        appearance: String,
+        metric: LiveMetric,
+    ) {
+        openHistory(metric)
+        val chart = compose.onNodeWithContentDescription("${metric.label}, 7 days; gaps are missing data")
+        full(chart)
+        listOf("All metrics", "Text", "Graphs", "Previous day", "Next day").forEach { full(tag("r7-icon-$it")) }
+        listOf("Historical metric", "History period", "Graph type").forEach { full(tag("r7-choice-$it")) }
+        val methods = tag("r7a-row-Method and sources")
+        full(methods)
+        val methodBounds = methods.fetchSemanticsNode().boundsInRoot
+        val dayBounds = tag("r7-icon-Previous day").fetchSemanticsNode().boundsInRoot
+        check(methodBounds.bottom <= dayBounds.top + 1f) { "Methods must remain in the history heading" }
+        full(compose.onNodeWithText("7/7 days observed"))
+        full(compose.onNodeWithText("Observed mean (excl. today):", substring = true))
+        capture(appearance, metric.name.lowercase())
+    }
+
+    private fun historyText(
+        appearance: String,
+        metric: LiveMetric,
+    ) {
+        openHistory(metric)
+        clickIcon("Text")
+        compose.onNodeWithContentDescription("${metric.label}, 7 days; gaps are missing data").assertDoesNotExist()
+        capture(appearance, "${metric.name.lowercase()}-text")
+        fullReadingGrid("text")
+        verifySharedHistoryControls()
+    }
+
+    private fun historyMethods(
+        appearance: String,
+        metric: LiveMetric,
+    ) {
+        openHistory(metric)
+        clickIcon("Text")
+        tag("r7a-row-Method and sources").performClick()
+        capture(appearance, "${metric.name.lowercase()}-method")
+        full(compose.onNodeWithText(historyMethod(metric)))
+        val coverage = compose.onNodeWithText("Coverage: ${LiveStatus.PARTIAL.label} · method v1")
+        full(coverage)
+        val pager = tag("r10-history-page-controls").fetchSemanticsNode().boundsInRoot
+        val status = coverage.fetchSemanticsNode().boundsInRoot
+        check(status.top >= pager.top && status.bottom <= pager.bottom)
+        compose.onNodeWithText("Observed mean (excl. today):", substring = true).assertDoesNotExist()
+        fullReadingGrid("method")
+        tag("r10-method-${window.today}").performClick()
+        compose.onNodeWithText("Timestamp: ${window.now.atZone(window.zone)}").assertIsDisplayed()
+        compose.onNodeWithText("Close").performClick()
+        clickIcon("Next observations")
+        full(tag("r10-method-${window.today.minusDays(6)}"))
+        tag("r7a-row-Method and sources").performClick()
+        clickIcon("All metrics")
+        clickIcon("Graphs")
+    }
+
+    private fun verifySharedHistoryControls() {
+        val pager = tag("r10-history-page-controls")
+        full(pager)
+        val bounds = pager.fetchSemanticsNode().boundsInRoot
+        val controls =
+            listOf(
+                tag("r7-choice-History period"),
+                tag("r7-icon-Previous observations"),
+                tag("r7-icon-Next observations"),
+            )
+        controls.forEach {
+            full(it)
+            val control = it.fetchSemanticsNode().boundsInRoot
+            check(control.top >= bounds.top && control.bottom <= bounds.bottom)
+        }
+    }
+
+    private fun fullReadingGrid(kind: String) {
+        val readings = (0L..3L).map { tag("r10-$kind-${window.today.minusDays(it)}") }
+        val density = compose.activity.resources.displayMetrics.density
+        readings.forEach {
+            full(it)
+            check(it.fetchSemanticsNode().boundsInRoot.height >= 48f * density - 1f)
+        }
+        val first = readings[0].fetchSemanticsNode().boundsInRoot
+        val second = readings[1].fetchSemanticsNode().boundsInRoot
+        val third = readings[2].fetchSemanticsNode().boundsInRoot
+        check(first.top == second.top && first.right <= second.left) { "Expected two observations per row" }
+        check(third.top >= first.bottom) { "Expected second row" }
+        full(tag("r7-icon-Previous observations"))
+        full(tag("r7-icon-Next observations"))
+        full(compose.onNodeWithText("Page 1/2"))
+    }
+
+    private fun tab(section: Section) {
+        tag("r7-tab-${section.name}").performClick()
+        compose.waitForIdle()
+    }
+
+    private fun tag(value: String): SemanticsNodeInteraction = compose.onNodeWithTag(value, useUnmergedTree = true)
+
+    private fun clickIcon(label: String) {
+        val node = compose.onNodeWithContentDescription(label)
+        if (label == "All metrics" || label == "Sleep details") node.performScrollTo()
+        node.performClick()
+        compose.waitForIdle()
+    }
+
+    private fun full(node: SemanticsNodeInteraction) {
+        node.assertIsDisplayed()
+        val measured = node.fetchSemanticsNode()
+        check(abs(measured.boundsInRoot.width - measured.size.width) <= 1f) {
+            "Horizontally clipped: ${measured.config}"
+        }
+        check(abs(measured.boundsInRoot.height - measured.size.height) <= 1f) {
+            "Vertically clipped: ${measured.config}; " +
+                "visible=${measured.boundsInRoot.height}, full=${measured.size.height}"
+        }
+    }
+
+    private fun capture(
+        appearance: String,
+        name: String,
+    ) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        compose.runOnIdle {
+            val window = compose.activity.window
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            check(controller.isAppearanceLightStatusBars == (appearance == "light"))
+            check(controller.isAppearanceLightNavigationBars == (appearance == "light"))
+        }
+        val directory = File(instrumentation.targetContext.filesDir, "m21-native")
+        check(directory.isDirectory || directory.mkdirs())
+        val rejected = File(directory, "$appearance-$name-rejected.png")
+        val image = renderedFrame(compose.activity.window.decorView, appearance, rejected)
+        try {
+            saveFrame(image, File(directory, "$appearance-$name.png"))
+        } finally {
+            image.recycle()
+        }
+    }
+
+    private fun saveFrame(
+        image: Bitmap,
+        destination: File,
+    ) {
+        destination.outputStream().use {
+            check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
+        }
+    }
+
+    private fun awaitDisplayFrame(decor: View) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        compose.waitForIdle()
+        instrumentation.waitForIdleSync()
+        // Compose idleness alone does not include the emulator's display compositor and navigation ripples.
+        SystemClock.sleep(250)
+        val drawn = CountDownLatch(1)
+        instrumentation.runOnMainSync {
+            decor.postOnAnimation {
+                decor.postOnAnimation { drawn.countDown() }
+            }
+        }
+        check(drawn.await(5, TimeUnit.SECONDS)) { "Frame synchronization timed out" }
+    }
+
+    private fun renderedFrame(
+        decor: View,
+        appearance: String,
+        rejected: File,
+    ): Bitmap {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val diagnostics = mutableListOf<String>()
+        var previous: Bitmap? = null
+        var previousValid = false
+        try {
+            repeat(16) { attempt ->
+                awaitDisplayFrame(decor)
+                val image = instrumentation.uiAutomation.takeScreenshot()
+                if (image == null) {
+                    diagnostics.add("attempt=${attempt + 1} null screenshot")
+                    previousValid = false
+                } else {
+                    val valid = M21RenderedFrame.valid(image, appearance == "light")
+                    val earlier = previous
+                    val stable = valid && previousValid && earlier != null && M21RenderedFrame.sameBody(earlier, image)
+                    diagnostics.add("attempt=${attempt + 1} valid=$valid stable=$stable ${M21RenderedFrame.describe(image)}")
+                    if (stable) return image
+                    previous?.recycle()
+                    previous = image
+                    previousValid = valid
+                }
+            }
+            previous?.let { saveFrame(it, rejected) }
+            error("HOLD_RENDERED_SCREENSHOT: ${rejected.name}; ${diagnostics.joinToString("; ")}")
+        } finally {
+            previous?.recycle()
+        }
+    }
+
+    private fun fixtureState(appearance: String): SableAppState {
+        val preferences = compose.activity.getSharedPreferences("m21-native-fixture-$appearance", Context.MODE_PRIVATE)
+        preferences.edit().clear().commit()
+        val state = SableAppState(preferences)
+        state.chooseDataMode("real")
+        val access = ConnectStatus("Available", "Synthetic fixture only", 1, setOf("fixture.read"), setOf("fixture.read"))
+        state.connect = access
+        runBlocking { state.liveHealth.load(access) { fixtureSnapshot() } }
+        return state
+    }
+
+    private fun fixtureSnapshot(): LiveSnapshot {
+        val start = Instant.parse("2026-11-26T04:00:00Z")
+        val middle = start.plusSeconds(3600)
+        val end = middle.plusSeconds(900)
+        val sleep =
+            LiveSleep(
+                start,
+                end,
+                "synthetic.fixture",
+                listOf(
+                    LiveStage(start, start.plusSeconds(1200), "Light"),
+                    LiveStage(start.plusSeconds(1200), start.plusSeconds(2400), "Deep"),
+                    LiveStage(start.plusSeconds(2400), middle, "REM"),
+                    LiveStage(middle, end, "Awake"),
+                ),
+            )
+        val metrics =
+            LiveMetric.entries.associateWith { metric ->
+                val value =
+                    when (metric) {
+                        LiveMetric.HEART_RATE -> 74.0
+                        LiveMetric.RESTING_HR -> 62.0
+                        LiveMetric.HRV -> 28.0
+                        else -> 42.0
+                    }
+                val offsets =
+                    if (metric == LiveMetric.HRV || metric == LiveMetric.RESTING_HR) 0L..6L else 0L..2L step 2
+                val points =
+                    offsets
+                        .map { offset ->
+                            LivePoint(
+                                window.today.minusDays(offset),
+                                value + offset,
+                                window.now.minusSeconds(offset * 86400),
+                                setOf("synthetic.fixture"),
+                            )
+                        }.sortedBy { it.day }
+                LiveSeries(LiveStatus.PARTIAL, points)
+            } + (LiveMetric.SLEEP_DURATION to LiveSeries(LiveStatus.AVAILABLE, LiveHealthPolicy.sleepPoints(listOf(sleep), window)))
+        return LiveSnapshot(window, metrics, listOf(sleep))
+    }
+}
