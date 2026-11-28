@@ -8,6 +8,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -53,26 +55,78 @@ class M21NativeViewportTest {
     fun darkQ25() = exercise("dark")
 
     private fun exercise(appearance: String) {
-        val state = fixtureState(appearance)
+        val current = mutableStateOf(fixtureState(appearance))
         compose.setContent {
             SableHealthTheme(appearance) {
                 Surface(Modifier.fillMaxSize()) {
-                    Box { HealthAppContent(state, DeviceProfile.Q25) }
+                    key(current.value) {
+                        Box { HealthAppContent(current.value, DeviceProfile.Q25) }
+                    }
                 }
             }
         }
+        val failures = mutableListOf<String>()
+        val cases =
+            linkedMapOf<String, () -> Unit>(
+                "dashboard" to { dashboard(appearance) },
+                "vitals" to { vitals(appearance) },
+                "hrv" to {
+                    tab(Section.VITALS)
+                    history(appearance, LiveMetric.HRV)
+                },
+                "resting-hr" to {
+                    tab(Section.VITALS)
+                    history(appearance, LiveMetric.RESTING_HR)
+                },
+                "move" to { move(appearance) },
+                "trends" to { trends(appearance) },
+                "sleep-graph" to { sleepGraph(appearance) },
+                "sleep-text" to { sleepText(appearance) },
+                "sources" to { sources(appearance) },
+                "settings" to { settings(appearance) },
+            )
+        cases.entries.forEachIndexed { index, (name, run) ->
+            if (index > 0) {
+                val next = fixtureState(appearance)
+                compose.runOnIdle { current.value = next }
+                compose.waitForIdle()
+            }
+            runScreenGroup(name, failures, run)
+        }
+        check(failures.isEmpty()) { "HOLD_NATIVE_GROUPS: ${failures.joinToString("\n")}" }
+    }
+
+    private fun runScreenGroup(
+        name: String,
+        failures: MutableList<String>,
+        run: () -> Unit,
+    ) {
+        try {
+            run()
+        } catch (failure: AssertionError) {
+            failures.add("$name: ${failure.message}")
+        } catch (failure: IllegalStateException) {
+            failures.add("$name: ${failure.message}")
+        }
+    }
+
+    private fun dashboard(appearance: String) {
         DashboardWidget.entries
             .filter {
                 it in listOf(DashboardWidget.STEPS, DashboardWidget.HEART_RATE, DashboardWidget.SLEEP_STAGES, DashboardWidget.HRV)
             }.forEach { full(tag("r7-widget-${it.name}")) }
         capture(appearance, "dashboard")
+    }
+
+    private fun vitals(appearance: String) {
         tab(Section.VITALS)
         listOf(LiveMetric.HEART_RATE, LiveMetric.RESTING_HR, LiveMetric.HRV, LiveMetric.RESPIRATORY_RATE).forEach {
             full(tag("r7-metric-${it.name}"))
         }
         capture(appearance, "vitals")
-        history(appearance, LiveMetric.HRV)
-        history(appearance, LiveMetric.RESTING_HR)
+    }
+
+    private fun move(appearance: String) {
         tab(Section.MOVE)
         full(tag("r7-metric-STEPS"))
         full(tag("r7-metric-DISTANCE"))
@@ -83,6 +137,9 @@ class M21NativeViewportTest {
         full(tag("r7-metric-EXERCISE_SESSIONS"))
         full(tag("r7a-row-Heart-rate zones"))
         capture(appearance, "move-more")
+    }
+
+    private fun trends(appearance: String) {
         tab(Section.TRENDS)
         listOf(LiveMetric.STEPS, LiveMetric.DISTANCE, LiveMetric.ACTIVE_CALORIES, LiveMetric.CALORIES).forEach {
             full(tag("r7-metric-${it.name}"))
@@ -92,6 +149,9 @@ class M21NativeViewportTest {
         clickIcon("Next metrics")
         clickIcon("Next metrics")
         full(tag("r7-metric-SKIN_TEMPERATURE"))
+    }
+
+    private fun sleepGraph(appearance: String) {
         tab(Section.SLEEP)
         full(tag("r7-sleep-summary"))
         full(compose.onNodeWithContentDescription("Sleep stage transitions with recorded times"))
@@ -101,6 +161,10 @@ class M21NativeViewportTest {
         clickIcon("Sleep details")
         tag("r7a-row-Sleep efficiency").performScrollTo().assertIsDisplayed()
         clickIcon("Sleep details")
+    }
+
+    private fun sleepText(appearance: String) {
+        tab(Section.SLEEP)
         clickIcon("Text")
         capture(appearance, "sleep-text")
         full(tag("r7-sleep-summary"))
@@ -120,10 +184,15 @@ class M21NativeViewportTest {
             .assertIsDisplayed()
         capture(appearance, "sleep-efficiency")
         tag("r7a-row-Sleep efficiency").performScrollTo().performClick()
+    }
+
+    private fun sources(appearance: String) {
         clickIcon("Sources")
         compose.onNodeWithText("Health Connect").assertIsDisplayed()
         capture(appearance, "sources")
-        clickIcon("Back")
+    }
+
+    private fun settings(appearance: String) {
         clickIcon("Settings")
         compose.onNodeWithText("Dashboard widgets").assertIsDisplayed()
         capture(appearance, "settings")
@@ -155,6 +224,8 @@ class M21NativeViewportTest {
         tag("r7a-row-Method and sources").performClick()
         capture(appearance, "${metric.name.lowercase()}-method")
         full(compose.onNodeWithText(historyMethod(metric)))
+        full(compose.onNodeWithText("Coverage: ${LiveStatus.PARTIAL.label} · method v1"))
+        compose.onNodeWithText("Observed mean (excl. today):", substring = true).assertDoesNotExist()
         fullReadingGrid("method")
         tag("r10-method-${window.today}").performClick()
         compose.onNodeWithText("Timestamp: ${window.now.atZone(window.zone)}").assertIsDisplayed()

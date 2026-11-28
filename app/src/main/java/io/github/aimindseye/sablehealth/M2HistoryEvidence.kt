@@ -61,7 +61,6 @@ internal fun CompactHistoryMethods(
     val series = snapshot.metrics[metric]
     val points = calendar(snapshot, days).map { series?.on(it) }
     R6Card(verticalPadding = 2.dp) {
-        HistorySummary(points, days, metric, compact = true)
         HistoryEvidenceBody(metric, series?.status, points, snapshot.window.zone)
     }
 }

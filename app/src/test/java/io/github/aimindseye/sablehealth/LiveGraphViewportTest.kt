@@ -296,6 +296,8 @@ class LiveGraphViewportTest {
         compose.onNodeWithText(historyMethod(LiveMetric.STEPS)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Coverage: Available · method v1").performScrollTo().assertIsDisplayed()
         compose.runOnIdle { load(state, snapshot()) }
+        compose.onNodeWithTag("r10-method-${window.today.minusDays(1)}").assertIsDisplayed()
+        compose.onNodeWithTag("r7a-row-Method and sources").performClick()
         compose.onNodeWithText("2/7 days observed").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Observed mean (excl. today):", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("All metrics").performScrollTo().performClick()
@@ -358,6 +360,13 @@ class LiveGraphViewportTest {
         compose.onNodeWithText("Close").performClick()
         compose.onNodeWithTag("r7a-row-Method and sources").performClick()
         today.assertDoesNotExist()
+        compose.onNodeWithText("Observed mean (excl. today):", substring = true).assertDoesNotExist()
+        compose.onNodeWithText(historyMethod(LiveMetric.HRV)).assertIsDisplayed()
+        compose.onNodeWithText("Coverage: ${LiveStatus.PARTIAL.label} · method v1").assertIsDisplayed()
+        (0L..3L).forEach { offset ->
+            val node = compose.onNodeWithTag("r10-method-${window.today.minusDays(offset)}").fetchSemanticsNode()
+            check(node.boundsInRoot.height >= node.size.height - 1f)
+        }
         val first = compose.onNodeWithTag("r10-method-${window.today}")
         first.assertIsDisplayed().performClick()
         compose.onNodeWithText("Timestamp: ${window.now.atZone(window.zone)}").assertIsDisplayed()

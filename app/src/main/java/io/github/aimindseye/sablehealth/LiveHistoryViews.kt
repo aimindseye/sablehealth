@@ -200,7 +200,7 @@ private fun HistoricalMetricChoice(
 }
 
 @Composable
-internal fun HistorySummary(
+private fun HistorySummary(
     points: List<LivePoint?>,
     days: Int,
     metric: LiveMetric,
