@@ -1,5 +1,6 @@
 package io.github.aimindseye.sablehealth
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,6 +64,7 @@ private fun HistoryDetail(
     val inlineMethods =
         windowWidth >= METHOD_HEADER_MIN_WIDTH.dp &&
             LocalConfiguration.current.fontScale <= METHOD_HEADER_MAX_FONT
+    BackHandler(enabled = inlineMethods && methodsExpanded) { methodsExpanded = false }
     R6ModeHeading(
         state,
         onOverview = { state.r6.chooseMetric(state.section, null) },

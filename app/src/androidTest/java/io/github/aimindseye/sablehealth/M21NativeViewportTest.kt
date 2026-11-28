@@ -161,7 +161,11 @@ class M21NativeViewportTest {
 
     private fun fullReadingGrid(kind: String) {
         val readings = (0L..3L).map { tag("r10-$kind-${window.today.minusDays(it)}") }
-        readings.forEach { full(it) }
+        val density = compose.activity.resources.displayMetrics.density
+        readings.forEach {
+            full(it)
+            check(it.fetchSemanticsNode().boundsInRoot.height >= 48f * density - 1f)
+        }
         val first = readings[0].fetchSemanticsNode().boundsInRoot
         val second = readings[1].fetchSemanticsNode().boundsInRoot
         val third = readings[2].fetchSemanticsNode().boundsInRoot
@@ -309,7 +313,8 @@ class M21NativeViewportTest {
                         LiveMetric.HRV -> 28.0
                         else -> 42.0
                     }
-                val offsets = if (metric == LiveMetric.HRV || metric == LiveMetric.RESTING_HR) (0L..6L) else 0L..2L step 2
+                val offsets =
+                    if (metric == LiveMetric.HRV || metric == LiveMetric.RESTING_HR) 0L..6L else 0L..2L step 2
                 val points =
                     offsets.map { offset ->
                         LivePoint(

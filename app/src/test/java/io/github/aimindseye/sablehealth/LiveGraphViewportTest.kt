@@ -363,8 +363,15 @@ class LiveGraphViewportTest {
         compose.onNodeWithText("Close").performClick()
         compose.onNodeWithContentDescription("Next observations").performClick()
         compose.onNodeWithTag("r10-method-${window.today.minusDays(5)}").assertIsDisplayed()
-        compose.onNodeWithTag("r7a-row-Method and sources").performClick()
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithText("Page 1/2").assertIsDisplayed()
+        compose.onNodeWithContentDescription("History period").performClick()
+        compose.onNodeWithText("30D").performClick()
+        compose.onNodeWithText("Page 1/8").assertIsDisplayed()
+        repeat(7) { compose.onNodeWithContentDescription("Next observations").performClick() }
+        compose.onNodeWithTag("r10-text-${window.today.minusDays(29)}").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Next observations").performClick()
+        compose.onNodeWithText("Page 8/8").assertIsDisplayed()
     }
 
     private fun state(): SableAppState {
