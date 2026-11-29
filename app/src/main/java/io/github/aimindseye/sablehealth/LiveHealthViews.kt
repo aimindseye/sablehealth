@@ -238,12 +238,7 @@ internal fun LiveMetricValue(
 ) {
     val series = snapshot.metrics[metric]
     val point = LiveHealthPolicy.dashboardPoint(snapshot, metric)
-    val style =
-        when {
-            prominent && d1ExpandedSquare() -> MaterialTheme.typography.headlineMedium
-            prominent -> MaterialTheme.typography.headlineSmall
-            else -> MaterialTheme.typography.titleMedium
-        }
+    val style = liveMetricValueStyle(prominent)
     Text(point?.let { displayValue(metric, it) } ?: "—", style = style)
     val detail =
         when {
@@ -256,3 +251,11 @@ internal fun LiveMetricValue(
         Text("Partial history", style = MaterialTheme.typography.labelSmall)
     }
 }
+
+@Composable
+private fun liveMetricValueStyle(prominent: Boolean) =
+    when {
+        prominent && d1ExpandedSquare() -> MaterialTheme.typography.headlineMedium
+        prominent -> MaterialTheme.typography.headlineSmall
+        else -> MaterialTheme.typography.titleMedium
+    }

@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.aimindseye.sablehealth.core.LiveHealthPolicy
 import io.github.aimindseye.sablehealth.core.LiveMetric
@@ -60,9 +61,7 @@ internal fun MetricOverview(
     var pageIndex by rememberSaveable(state.section) { mutableIntStateOf(0) }
     BoxWithConstraints {
         val twoColumns = maxWidth >= TWO_COLUMN_WIDTH.dp && configuration.fontScale <= MAX_COMPACT_FONT
-        val paged = twoColumns && (expanded || windowHeight <= COMPACT_SCREEN_HEIGHT.dp)
-        val pageSize = if (expanded) EXPANDED_METRICS_PER_PAGE else METRICS_PER_PAGE
-        val pages = if (paged) metrics.chunked(pageSize) else listOf(metrics)
+        val pages = metricPages(metrics, twoColumns, expanded, windowHeight)
         val current = pageIndex.coerceIn(pages.indices)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             R6ModeHeading(state, period = {
@@ -83,6 +82,17 @@ internal fun MetricOverview(
             if (state.section == Section.MOVE && current == pages.lastIndex) M2HeartRateCalculator()
         }
     }
+}
+
+private fun metricPages(
+    metrics: List<LiveMetric>,
+    twoColumns: Boolean,
+    expanded: Boolean,
+    windowHeight: Dp,
+): List<List<LiveMetric>> {
+    val paged = twoColumns && (expanded || windowHeight <= COMPACT_SCREEN_HEIGHT.dp)
+    val pageSize = if (expanded) EXPANDED_METRICS_PER_PAGE else METRICS_PER_PAGE
+    return if (paged) metrics.chunked(pageSize) else listOf(metrics)
 }
 
 @Composable
