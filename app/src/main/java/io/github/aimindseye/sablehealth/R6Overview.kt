@@ -41,6 +41,7 @@ private const val MAX_COMPACT_FONT = 1.3f
 private const val COMPACT_SCREEN_HEIGHT = 500
 private const val METRICS_PER_PAGE = 4
 private const val EXPANDED_METRICS_PER_PAGE = 6
+private const val LARGE_READING_MIN_ROW_DP = 110
 
 @Composable
 internal fun MetricOverview(
@@ -63,7 +64,7 @@ internal fun MetricOverview(
         val twoColumns = maxWidth >= TWO_COLUMN_WIDTH.dp && configuration.fontScale <= MAX_COMPACT_FONT
         val pages = metricPages(metrics, twoColumns, expanded, windowHeight)
         val current = pageIndex.coerceIn(pages.indices)
-        val rowHeight = if (expanded && twoColumns) d1OverviewHeight(LocalD1BodyHeight.current, state.section == Section.MOVE) else 0.dp
+        val rowHeight = overviewRowHeight(expanded && twoColumns, state.section)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             R6ModeHeading(state, period = {
                 if (pages.size > 1) {
@@ -75,7 +76,9 @@ internal fun MetricOverview(
             pages[current].chunked(if (twoColumns) 2 else 1).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     pair.forEach { metric ->
-                        Box(Modifier.weight(1f)) { MetricOverviewCard(state, snapshot, metric, calendar, rowHeight, choose) }
+                        Box(Modifier.weight(1f)) {
+                            MetricOverviewCard(state, snapshot, metric, calendar, rowHeight, choose)
+                        }
                     }
                     if (twoColumns && pair.size == 1) Box(Modifier.weight(1f))
                 }
@@ -84,6 +87,12 @@ internal fun MetricOverview(
         }
     }
 }
+
+@Composable
+private fun overviewRowHeight(
+    adaptive: Boolean,
+    section: Section,
+): Dp = if (adaptive) d1OverviewHeight(LocalD1BodyHeight.current, section == Section.MOVE) else 0.dp
 
 private fun metricPages(
     metrics: List<LiveMetric>,
@@ -137,8 +146,10 @@ private fun MetricOverviewCard(
             Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
             verticalArrangement = if (rowHeight > 0.dp) Arrangement.SpaceEvenly else Arrangement.Top,
         ) {
-            OverviewReading(snapshot, metric, history)
-            if (state.modeFor(state.section) == ViewMode.GRAPHS) OverviewPlot(state, metric, calendar, points, rowHeight)
+            OverviewReading(snapshot, metric, history, rowHeight)
+            if (state.modeFor(state.section) == ViewMode.GRAPHS) {
+                OverviewPlot(state, metric, calendar, points, rowHeight)
+            }
         }
     }
 }
@@ -148,6 +159,7 @@ private fun OverviewReading(
     snapshot: LiveSnapshot,
     metric: LiveMetric,
     history: List<LivePoint?>?,
+    rowHeight: Dp,
 ) {
     Text(
         metric.label,
@@ -155,7 +167,12 @@ private fun OverviewReading(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
-    val readingStyle = if (d1ExpandedSquare()) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium
+    val readingStyle =
+        if (rowHeight >= LARGE_READING_MIN_ROW_DP.dp) {
+            MaterialTheme.typography.titleLarge
+        } else {
+            MaterialTheme.typography.titleMedium
+        }
     if (history == null) {
         val point = LiveHealthPolicy.dashboardPoint(snapshot, metric)
         val series = snapshot.metrics[metric]

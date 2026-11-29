@@ -44,7 +44,7 @@ private const val OVERVIEW_RESERVE_DP = 64
 private const val MOVE_CALCULATOR_RESERVE_DP = 56
 private const val OVERVIEW_ROWS = 3
 private const val OVERVIEW_READING_DP = 68
-private const val TIMELINE_RESERVE_DP = 215
+private const val TIMELINE_RESERVE_DP = 224
 private const val DONUT_RESERVE_DP = 160
 
 internal data class D1DashboardHeights(

@@ -22,7 +22,7 @@ class D1ViewportTest {
         assertEquals(0.dp, d1OverviewHeight(0.dp, true))
         assertEquals(44.dp, d1OverviewPlotHeight(112.dp))
         assertEquals(0.dp, d1OverviewPlotHeight(0.dp))
-        assertEquals(200.dp, d1SleepPlotHeight(415.dp, true))
+        assertEquals(191.dp, d1SleepPlotHeight(415.dp, true))
         assertEquals(255.dp, d1SleepPlotHeight(415.dp, false))
         assertEquals(172.dp, d1SleepPlotHeight(415.dp, true, 48.dp))
         assertEquals(148.dp, d1SleepPlotHeight(0.dp, false))
