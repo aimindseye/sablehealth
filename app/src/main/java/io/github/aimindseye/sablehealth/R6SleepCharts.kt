@@ -36,13 +36,11 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.aimindseye.sablehealth.core.LiveSleep
 import io.github.aimindseye.sablehealth.core.LiveStage
 import io.github.aimindseye.sablehealth.core.SleepPlotPolicy
-import io.github.aimindseye.sablehealth.core.sleepEfficiency
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -56,7 +54,6 @@ private const val LABEL_BOTTOM = 18f
 private const val ALL_STAGE_WIDTH = 88
 private const val FULL_CIRCLE = 360f
 private const val MAX_TIMELINE_DP = 5000
-private const val TIMELINE_HEIGHT_DP = 124
 private const val LABEL_ROW_DP = 16
 private const val GUIDE_ALPHA = .48f
 private const val MIN_TIMELINE_DP = 340
@@ -366,28 +363,4 @@ private fun DrawScope.drawSleepGuides(
             style = TextStyle(color = colors.onSurfaceVariant, fontSize = 10.sp),
         )
     }
-}
-
-@Composable
-private fun sleepPlotHeight(
-    session: LiveSleep,
-    timeline: Boolean,
-    allTimes: Boolean = false,
-): Dp {
-    if (!d1ExpandedSquare()) return if (timeline) TIMELINE_HEIGHT_DP.dp else 104.dp
-    val seconds = SleepPlotPolicy.secondsByStage(session)
-    val missing = Duration.between(session.start, session.end).seconds > seconds.values.sum()
-    val extra = sleepSummaryReserve(seconds.size, missing, sleepEfficiency(session).sessionPercent == null, allTimes)
-    return d1SleepPlotHeight(LocalD1BodyHeight.current, timeline, extra)
-}
-
-internal fun sleepSummaryReserve(
-    stageCount: Int,
-    missing: Boolean,
-    incomplete: Boolean,
-    allTimes: Boolean,
-): Dp {
-    val extraStageRows = ((stageCount + 1) / 2 - 2).coerceAtLeast(0)
-    val extraLines = listOf(missing, incomplete, allTimes).count { it }
-    return ((extraStageRows + extraLines) * 16).dp
 }

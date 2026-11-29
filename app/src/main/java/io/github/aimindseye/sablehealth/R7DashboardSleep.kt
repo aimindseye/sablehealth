@@ -37,7 +37,12 @@ internal fun R7SleepWidgetReading(
     val recorded = seconds.keys.any { it in asleepNames }
     Text(
         r7HoursMinutes(if (recorded) asleep else duration),
-        style = if (d1ExpandedSquare()) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
+        style =
+            if (d1ExpandedSquare()) {
+                MaterialTheme.typography.headlineMedium
+            } else {
+                MaterialTheme.typography.headlineSmall
+            },
     )
     Text(
         if (recorded) "Latest session · recorded asleep" else "Latest session · session time",

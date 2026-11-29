@@ -64,7 +64,7 @@ internal fun MetricOverview(
         val twoColumns = maxWidth >= TWO_COLUMN_WIDTH.dp && configuration.fontScale <= MAX_COMPACT_FONT
         val pages = metricPages(metrics, twoColumns, expanded, windowHeight)
         val current = pageIndex.coerceIn(pages.indices)
-        val rowHeight = overviewRowHeight(expanded && twoColumns, state.section)
+        val layout = MetricOverviewLayout(calendar, overviewRowHeight(expanded && twoColumns, state.section))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             R6ModeHeading(state, period = {
                 if (pages.size > 1) {
@@ -77,7 +77,7 @@ internal fun MetricOverview(
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     pair.forEach { metric ->
                         Box(Modifier.weight(1f)) {
-                            MetricOverviewCard(state, snapshot, metric, calendar, rowHeight, choose)
+                            MetricOverviewCard(state, snapshot, metric, layout, choose)
                         }
                     }
                     if (twoColumns && pair.size == 1) Box(Modifier.weight(1f))
@@ -118,15 +118,17 @@ private fun MetricPageNavigation(
     }
 }
 
+private data class MetricOverviewLayout(val calendar: List<LocalDate>, val rowHeight: Dp)
+
 @Composable
 private fun MetricOverviewCard(
     state: SableAppState,
     snapshot: LiveSnapshot,
     metric: LiveMetric,
-    calendar: List<LocalDate>,
-    rowHeight: Dp,
+    layout: MetricOverviewLayout,
     choose: (LiveMetric) -> Unit,
 ) {
+    val (calendar, rowHeight) = layout
     val points = calendar.map { snapshot.metrics[metric]?.on(it) }
     val history = if (state.section == Section.TRENDS) points else null
     var focused by remember { mutableStateOf(false) }

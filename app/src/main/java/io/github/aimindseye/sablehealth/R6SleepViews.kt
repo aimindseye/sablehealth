@@ -180,7 +180,12 @@ private fun SleepSessionCard(
             Text(
                 title,
                 modifier = Modifier.weight(1f),
-                style = if (d1ExpandedSquare()) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
+                style =
+                    if (d1ExpandedSquare()) {
+                        MaterialTheme.typography.headlineMedium
+                    } else {
+                        MaterialTheme.typography.headlineSmall
+                    },
             )
             Text(
                 sleepRange(session, zone),
@@ -272,7 +277,12 @@ private fun StageTotalRows(seconds: Map<String, Long>) {
                         Text(
                             "$name · ${stageSeconds / SECONDS_PER_MINUTE} min",
                             Modifier.weight(1f),
-                            style = if (d1ExpandedSquare()) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
+                            style =
+                                if (d1ExpandedSquare()) {
+                                    MaterialTheme.typography.bodyMedium
+                                } else {
+                                    MaterialTheme.typography.bodySmall
+                                },
                         )
                     }
                     if (pair.size < columns) Box(Modifier.weight(1f))
