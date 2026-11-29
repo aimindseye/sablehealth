@@ -39,6 +39,7 @@ private val stepGoalChoices =
     )
 private const val FULL_CIRCLE = 360f
 private const val PERCENT = 100
+private const val EXPANDED_RING_DP = 48
 
 @Composable
 internal fun R6GoalSetting(state: SableAppState) {
@@ -57,8 +58,9 @@ internal fun R6StepRing(
 ) {
     val fraction = (steps / goal).coerceAtLeast(0.0)
     val colors = MaterialTheme.colorScheme
+    val height = if (d1ExpandedSquare()) EXPANDED_RING_DP.dp else 32.dp
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Canvas(Modifier.fillMaxWidth().height(32.dp).semantics { contentDescription = "Step goal progress" }) {
+        Canvas(Modifier.fillMaxWidth().height(height).semantics { contentDescription = "Step goal progress" }) {
             val stroke = 5.dp.toPx()
             val diameter = (minOf(size.width, size.height) - stroke).coerceAtLeast(1f)
             val start = Offset((size.width - diameter) / 2, (size.height - diameter) / 2)

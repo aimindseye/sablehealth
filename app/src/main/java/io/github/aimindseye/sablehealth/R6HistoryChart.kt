@@ -36,6 +36,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.aimindseye.sablehealth.core.ChartKind
@@ -55,6 +56,8 @@ private const val FULL_CHART_DP = 112
 private const val COMBINED_MIN_WIDTH_DP = 350
 private const val COMBINED_MAX_FONT_SCALE = 1.3f
 private const val MINI_CHART_DP = 32
+private const val EXPANDED_MINI_CHART_DP = 40
+private const val EXPANDED_FULL_CHART_DP = 158
 private const val MINI_INSET_DP = 4f
 private const val CELL_CENTER = .5f
 private const val SELECTION_ALPHA = .35f
@@ -112,6 +115,7 @@ internal fun R6Plot(
     selected: Int = -1,
     select: (Int) -> Unit = {},
     compact: Boolean = false,
+    minimumHeight: Dp = 0.dp,
 ) {
     val colors = MaterialTheme.colorScheme
     val text = rememberTextMeasurer()
@@ -123,10 +127,18 @@ internal fun R6Plot(
             colors.primary
         }
     val interactive = if (compact) Modifier else plotInteraction(data, selected, select)
+    val expanded = d1ExpandedSquare()
+    val height =
+        when {
+            expanded && compact -> EXPANDED_MINI_CHART_DP
+            expanded -> EXPANDED_FULL_CHART_DP
+            compact -> MINI_CHART_DP
+            else -> FULL_CHART_DP
+        }
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(if (compact) MINI_CHART_DP.dp else FULL_CHART_DP.dp)
+            .height(maxOf(height.dp, minimumHeight))
             .semantics { contentDescription = description }
             .then(interactive),
     ) {

@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.aimindseye.sablehealth.core.LiveHealthPolicy
 import io.github.aimindseye.sablehealth.core.LiveMetric
@@ -39,6 +40,8 @@ private const val TWO_COLUMN_WIDTH = 320
 private const val MAX_COMPACT_FONT = 1.3f
 private const val COMPACT_SCREEN_HEIGHT = 500
 private const val METRICS_PER_PAGE = 4
+private const val EXPANDED_METRICS_PER_PAGE = 6
+private const val LARGE_READING_MIN_ROW_DP = 110
 
 @Composable
 internal fun MetricOverview(
@@ -55,12 +58,13 @@ internal fun MetricOverview(
             LocalWindowInfo.current.containerSize.height
                 .toDp()
         }
+    val expanded = d1ExpandedSquare()
     var pageIndex by rememberSaveable(state.section) { mutableIntStateOf(0) }
     BoxWithConstraints {
         val twoColumns = maxWidth >= TWO_COLUMN_WIDTH.dp && configuration.fontScale <= MAX_COMPACT_FONT
-        val paged = twoColumns && windowHeight <= COMPACT_SCREEN_HEIGHT.dp
-        val pages = if (paged) metrics.chunked(METRICS_PER_PAGE) else listOf(metrics)
+        val pages = metricPages(metrics, twoColumns, expanded, windowHeight)
         val current = pageIndex.coerceIn(pages.indices)
+        val layout = MetricOverviewLayout(calendar, overviewRowHeight(expanded && twoColumns, state.section))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             R6ModeHeading(state, period = {
                 if (pages.size > 1) {
@@ -72,7 +76,9 @@ internal fun MetricOverview(
             pages[current].chunked(if (twoColumns) 2 else 1).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     pair.forEach { metric ->
-                        Box(Modifier.weight(1f)) { MetricOverviewCard(state, snapshot, metric, calendar, choose) }
+                        Box(Modifier.weight(1f)) {
+                            MetricOverviewCard(state, snapshot, metric, layout, choose)
+                        }
                     }
                     if (twoColumns && pair.size == 1) Box(Modifier.weight(1f))
                 }
@@ -80,6 +86,23 @@ internal fun MetricOverview(
             if (state.section == Section.MOVE && current == pages.lastIndex) M2HeartRateCalculator()
         }
     }
+}
+
+@Composable
+private fun overviewRowHeight(
+    adaptive: Boolean,
+    section: Section,
+): Dp = if (adaptive) d1OverviewHeight(LocalD1BodyHeight.current, section == Section.MOVE) else 0.dp
+
+private fun metricPages(
+    metrics: List<LiveMetric>,
+    twoColumns: Boolean,
+    expanded: Boolean,
+    windowHeight: Dp,
+): List<List<LiveMetric>> {
+    val paged = twoColumns && (expanded || windowHeight <= COMPACT_SCREEN_HEIGHT.dp)
+    val pageSize = if (expanded) EXPANDED_METRICS_PER_PAGE else METRICS_PER_PAGE
+    return if (paged) metrics.chunked(pageSize) else listOf(metrics)
 }
 
 @Composable
@@ -95,14 +118,20 @@ private fun MetricPageNavigation(
     }
 }
 
+private data class MetricOverviewLayout(
+    val calendar: List<LocalDate>,
+    val rowHeight: Dp,
+)
+
 @Composable
 private fun MetricOverviewCard(
     state: SableAppState,
     snapshot: LiveSnapshot,
     metric: LiveMetric,
-    calendar: List<LocalDate>,
+    layout: MetricOverviewLayout,
     choose: (LiveMetric) -> Unit,
 ) {
+    val (calendar, rowHeight) = layout
     val points = calendar.map { snapshot.metrics[metric]?.on(it) }
     val history = if (state.section == Section.TRENDS) points else null
     var focused by remember { mutableStateOf(false) }
@@ -111,16 +140,21 @@ private fun MetricOverviewCard(
             Modifier
                 .fillMaxWidth()
                 .testTag("r7-metric-${metric.name}")
-                .sizeIn(minHeight = 48.dp)
+                .sizeIn(minHeight = maxOf(48.dp, rowHeight))
                 .onFocusChanged { focused = it.isFocused }
                 .then(r7FocusOutline(focused, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large))
                 .clickable { choose(metric) },
         color = r7MetricSurface(metric),
         shape = MaterialTheme.shapes.large,
     ) {
-        Column(Modifier.padding(horizontal = 5.dp, vertical = 2.dp)) {
-            OverviewReading(snapshot, metric, history)
-            if (state.modeFor(state.section) == ViewMode.GRAPHS) OverviewPlot(state, metric, calendar, points)
+        Column(
+            Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+            verticalArrangement = if (rowHeight > 0.dp) Arrangement.SpaceEvenly else Arrangement.Top,
+        ) {
+            OverviewReading(snapshot, metric, history, rowHeight)
+            if (state.modeFor(state.section) == ViewMode.GRAPHS) {
+                OverviewPlot(state, metric, calendar, points, rowHeight)
+            }
         }
     }
 }
@@ -130,6 +164,7 @@ private fun OverviewReading(
     snapshot: LiveSnapshot,
     metric: LiveMetric,
     history: List<LivePoint?>?,
+    rowHeight: Dp,
 ) {
     Text(
         metric.label,
@@ -137,12 +172,18 @@ private fun OverviewReading(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
+    val readingStyle =
+        if (rowHeight >= LARGE_READING_MIN_ROW_DP.dp) {
+            MaterialTheme.typography.titleLarge
+        } else {
+            MaterialTheme.typography.titleMedium
+        }
     if (history == null) {
         val point = LiveHealthPolicy.dashboardPoint(snapshot, metric)
         val series = snapshot.metrics[metric]
         Text(
             point?.let { displayValue(metric, it) } ?: "—",
-            style = MaterialTheme.typography.titleMedium,
+            style = readingStyle,
         )
         val detail =
             when {
@@ -154,7 +195,7 @@ private fun OverviewReading(
     } else {
         val values = history.dropLast(1).mapNotNull { it?.value }
         val mean = if (values.isEmpty()) "—" else "${formatNumber(values.average())} ${metric.unit}".trim()
-        Text(mean, style = MaterialTheme.typography.titleMedium)
+        Text(mean, style = readingStyle)
         Text("Mean · excl. today", style = MaterialTheme.typography.labelSmall)
     }
 }
@@ -165,9 +206,14 @@ private fun OverviewPlot(
     metric: LiveMetric,
     calendar: List<LocalDate>,
     points: List<LivePoint?>,
+    rowHeight: Dp,
 ) {
     if (points.any { it != null }) {
-        R6Plot(PlotData(calendar, points.map { it?.value }, metric, state.r6.chart(metric)), compact = true)
+        R6Plot(
+            PlotData(calendar, points.map { it?.value }, metric, state.r6.chart(metric)),
+            compact = true,
+            minimumHeight = d1OverviewPlotHeight(rowHeight),
+        )
     } else {
         Text("Open for details", style = MaterialTheme.typography.labelSmall)
     }

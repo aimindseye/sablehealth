@@ -155,6 +155,25 @@ class LiveGraphViewportTest {
     }
 
     @Test
+    @Config(qualifiers = "w574dp-h576dp")
+    fun expandedSquarePaginatesSixMetricsAndSixObservations() {
+        val state = state()
+        state.section = Section.VITALS
+        state.chooseViewMode(Section.VITALS, ViewMode.GRAPHS)
+        load(state, snapshot())
+        show(state)
+        compose.onNodeWithText("Metrics 1/2").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Next metrics").performClick()
+        compose.onNodeWithTag("r7-metric-SKIN_TEMPERATURE").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Previous metrics").performClick()
+        compose.onNodeWithTag("r7-metric-HRV").performClick()
+        compose.onNodeWithContentDescription("Text").performClick()
+        compose.onNodeWithTag("r10-text-${window.today.minusDays(5)}").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Next observations").performClick()
+        compose.onNodeWithTag("r10-text-${window.today.minusDays(6)}").assertIsDisplayed()
+    }
+
+    @Test
     fun missingHistoryShowsContextualCardAndNoFalseChart() {
         val state = state()
         state.section = Section.MOVE

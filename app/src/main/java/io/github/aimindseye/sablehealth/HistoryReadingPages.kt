@@ -31,6 +31,7 @@ import java.time.ZoneId
 private const val HISTORY_MIN_WIDTH = 320
 private const val HISTORY_MAX_FONT = 1.3f
 private const val HISTORY_PAGE_SIZE = 4
+private const val EXPANDED_HISTORY_PAGE_SIZE = 6
 
 internal data class HistoryReading(
     val day: LocalDate,
@@ -47,10 +48,12 @@ internal fun HistoryReadingPages(
 ) {
     if (readings.isEmpty()) return
     var selected by remember(metric, readings) { mutableStateOf<HistoryReading?>(null) }
+    val expanded = d1ExpandedSquare()
     BoxWithConstraints {
         val compact = maxWidth >= HISTORY_MIN_WIDTH.dp && LocalConfiguration.current.fontScale <= HISTORY_MAX_FONT
-        val pages = if (compact) readings.chunked(HISTORY_PAGE_SIZE) else listOf(readings)
-        var index by remember(metric, readings.map { it.day }, compact) { mutableIntStateOf(0) }
+        val pageSize = if (expanded) EXPANDED_HISTORY_PAGE_SIZE else HISTORY_PAGE_SIZE
+        val pages = if (compact) readings.chunked(pageSize) else listOf(readings)
+        var index by remember(metric, readings.map { it.day }, compact, expanded) { mutableIntStateOf(0) }
         val page = index.coerceIn(pages.indices)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (pages.size > 1 || controls != null) {

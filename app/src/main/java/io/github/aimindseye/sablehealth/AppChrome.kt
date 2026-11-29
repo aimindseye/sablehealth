@@ -24,6 +24,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -141,14 +143,21 @@ internal fun ScrollableHealthPage(
     ) {
         scroll.scrollTo(0)
     }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(scroll)
-            .padding(horizontal = 10.dp, vertical = if (profile == DeviceProfile.Q25) 2.dp else 4.dp),
-        verticalArrangement = Arrangement.spacedBy(if (profile == DeviceProfile.Q25) 4.dp else 7.dp),
-    ) {
-        HealthPage(state, profile)
+    val expanded = d1ExpandedSquare()
+    val padding = if (profile == DeviceProfile.Q25) 2.dp else 4.dp
+    BoxWithConstraints(Modifier.fillMaxSize().testTag("d1-page-viewport")) {
+        val body = if (expanded && constraints.hasBoundedHeight) (maxHeight - padding * 2).coerceAtLeast(0.dp) else 0.dp
+        CompositionLocalProvider(LocalD1BodyHeight provides body) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scroll)
+                    .padding(horizontal = 10.dp, vertical = padding),
+                verticalArrangement = Arrangement.spacedBy(if (profile == DeviceProfile.Q25) 4.dp else 7.dp),
+            ) {
+                HealthPage(state, profile)
+            }
+        }
     }
 }
 

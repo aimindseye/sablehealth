@@ -54,7 +54,6 @@ private const val LABEL_BOTTOM = 18f
 private const val ALL_STAGE_WIDTH = 88
 private const val FULL_CIRCLE = 360f
 private const val MAX_TIMELINE_DP = 5000
-private const val TIMELINE_HEIGHT_DP = 124
 private const val LABEL_ROW_DP = 16
 private const val GUIDE_ALPHA = .48f
 private const val MIN_TIMELINE_DP = 340
@@ -184,9 +183,10 @@ private fun SleepPlot(
 ) {
     val text = rememberTextMeasurer()
     val colors = MaterialTheme.colorScheme
+    val height = sleepPlotHeight(session, timeline = true, allTimes = selection.labels == "All times")
     Canvas(
         modifier
-            .height(TIMELINE_HEIGHT_DP.dp)
+            .height(height)
             .semantics { contentDescription = "Sleep stage transitions with recorded times" }
             .pointerInput(session) {
                 detectTapGestures { offset ->
@@ -309,7 +309,7 @@ private fun SleepComposition(
     val gap = (total - values.values.sum()).coerceAtLeast(0)
     val missingColor = MaterialTheme.colorScheme.outlineVariant
     Canvas(
-        Modifier.fillMaxWidth().height(104.dp).semantics {
+        Modifier.fillMaxWidth().height(sleepPlotHeight(session, timeline = false)).semantics {
             contentDescription = "Sleep stage proportions including unrecorded time"
         },
     ) {

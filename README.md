@@ -1,5 +1,7 @@
 # Sable Health
 
+**Current baseline:** M2.1 integrated; D1 candidate adapts the primary Titan 2 viewport. Q25 retired from physical acceptance; P26 synthetic only. See [D1 acceptance](docs/D1_TITAN2_ACCEPTANCE.md). Historical sections below describe earlier milestones, not current release status.
+
 Keyboard-first, privacy-first Android wellness viewer for Zinwa Q25, Unihertz Titan 2, Zinwa P26 and other Android phones. Intended for data shared by Google Health through Health Connect; **no direct Fitbit Air BLE pairing**. Not a medical device.
 
 ## Status: M0 foundation — DRAFT / local hardware validation required
