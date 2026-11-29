@@ -118,7 +118,10 @@ private fun MetricPageNavigation(
     }
 }
 
-private data class MetricOverviewLayout(val calendar: List<LocalDate>, val rowHeight: Dp)
+private data class MetricOverviewLayout(
+    val calendar: List<LocalDate>,
+    val rowHeight: Dp,
+)
 
 @Composable
 private fun MetricOverviewCard(
