@@ -36,6 +36,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.aimindseye.sablehealth.core.ChartKind
@@ -114,6 +115,7 @@ internal fun R6Plot(
     selected: Int = -1,
     select: (Int) -> Unit = {},
     compact: Boolean = false,
+    minimumHeight: Dp = 0.dp,
 ) {
     val colors = MaterialTheme.colorScheme
     val text = rememberTextMeasurer()
@@ -136,7 +138,7 @@ internal fun R6Plot(
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(height.dp)
+            .height(maxOf(height.dp, minimumHeight))
             .semantics { contentDescription = description }
             .then(interactive),
     ) {

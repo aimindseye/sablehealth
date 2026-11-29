@@ -29,9 +29,6 @@ import io.github.aimindseye.sablehealth.core.WidgetStyle
 
 private const val WIDE_THRESHOLD = 310
 private const val LARGE_FONT = 1.3f
-private const val EXPANDED_HERO_DP = 140
-private const val EXPANDED_WIDE_DP = 94
-private const val EXPANDED_COMPACT_DP = 68
 private val activityMetrics =
     listOf(
         LiveMetric.STEPS,
@@ -137,14 +134,15 @@ private fun ExpandedLiveDashboard(
     snapshot: LiveSnapshot,
     widgets: List<DashboardWidget>,
 ) {
+    val heights = d1DashboardHeights(LocalD1BodyHeight.current)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             widgets.take(2).forEach { widget ->
-                Box(Modifier.weight(1f)) { LiveWidget(state, snapshot, widget, true, EXPANDED_HERO_DP.dp) }
+                Box(Modifier.weight(1f)) { LiveWidget(state, snapshot, widget, true, heights.hero) }
             }
         }
         widgets.drop(2).forEachIndexed { index, widget ->
-            val height = if (index == 0) EXPANDED_WIDE_DP.dp else EXPANDED_COMPACT_DP.dp
+            val height = if (index == 0) heights.wide else heights.compact
             LiveWidget(state, snapshot, widget, true, height)
         }
     }
@@ -161,6 +159,7 @@ private fun LiveWidget(
     R6Card(
         modifier = Modifier.heightIn(min = minimumHeight).testTag("r7-widget-${widget.name}"),
         color = r7MetricSurface(widgetMetric(widget)),
+        arrangement = if (minimumHeight > 0.dp) Arrangement.SpaceEvenly else Arrangement.spacedBy(2.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(widgetTitle(widget), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)

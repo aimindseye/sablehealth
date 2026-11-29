@@ -78,7 +78,7 @@ class M21NativeViewportTest {
         val cases =
             linkedMapOf<String, () -> Unit>(
                 "dashboard" to { dashboard(appearance, profile) },
-                "vitals" to { vitals(appearance) },
+                "vitals" to { vitals(appearance, profile) },
                 "hrv-graph" to { historyGraph(appearance, LiveMetric.HRV) },
                 "hrv-text" to { historyText(appearance, LiveMetric.HRV) },
                 "hrv-method" to { historyMethods(appearance, LiveMetric.HRV) },
@@ -130,14 +130,22 @@ class M21NativeViewportTest {
             val hero = tag("r7-widget-STEPS").fetchSemanticsNode().boundsInRoot
             val wide = tag("r7-widget-SLEEP_STAGES").fetchSemanticsNode().boundsInRoot
             check(wide.width > hero.width && wide.top >= hero.bottom)
+            filledBody(tag("r7-widget-HRV"))
         }
         capture(appearance, "dashboard")
     }
 
-    private fun vitals(appearance: String) {
+    private fun vitals(
+        appearance: String,
+        profile: DeviceProfile,
+    ) {
         tab(Section.VITALS)
         listOf(LiveMetric.HEART_RATE, LiveMetric.RESTING_HR, LiveMetric.HRV, LiveMetric.RESPIRATORY_RATE).forEach {
             full(tag("r7-metric-${it.name}"))
+        }
+        if (profile == DeviceProfile.TITAN2) {
+            full(tag("r7-metric-SPO2"))
+            filledBody(tag("r7-metric-BODY_TEMPERATURE"))
         }
         capture(appearance, "vitals")
     }
@@ -151,6 +159,11 @@ class M21NativeViewportTest {
         full(tag("r7-metric-DISTANCE"))
         full(tag("r7-metric-CALORIES"))
         full(tag("r7-metric-ACTIVE_CALORIES"))
+        if (profile == DeviceProfile.TITAN2) {
+            full(tag("r7-metric-ACTIVE_MINUTES"))
+            full(tag("r7-metric-EXERCISE_SESSIONS"))
+            filledBody(tag("r7a-row-Heart-rate zones"))
+        }
         capture(appearance, "move")
         if (profile == DeviceProfile.TITAN2) {
             full(tag("r7-metric-EXERCISE_SESSIONS"))
@@ -173,6 +186,10 @@ class M21NativeViewportTest {
         listOf(LiveMetric.STEPS, LiveMetric.DISTANCE, LiveMetric.ACTIVE_CALORIES, LiveMetric.CALORIES).forEach {
             full(tag("r7-metric-${it.name}"))
         }
+        if (profile == DeviceProfile.TITAN2) {
+            full(tag("r7-metric-ACTIVE_MINUTES"))
+            filledBody(tag("r7-metric-EXERCISE_SESSIONS"))
+        }
         capture(appearance, "trends")
         repeat(if (profile == DeviceProfile.TITAN2) 2 else 3) { clickIcon("Next metrics") }
         full(tag("r7-metric-SKIN_TEMPERATURE"))
@@ -190,6 +207,7 @@ class M21NativeViewportTest {
         if (profile == DeviceProfile.TITAN2) {
             full(compose.onNodeWithText("Light · 20 min"))
             full(compose.onNodeWithText("REM · 20 min"))
+            filledBody(tag("d1-sleep-card"))
         }
         capture(appearance, "sleep")
         clickIcon("Sleep details")
@@ -359,6 +377,16 @@ class M21NativeViewportTest {
             "Vertically clipped: ${measured.config}; " +
                 "visible=${measured.boundsInRoot.height}, full=${measured.size.height}"
         }
+    }
+
+    /** Reject a visible but underfilled primary page. No scrolling before this check. */
+    private fun filledBody(last: SemanticsNodeInteraction) {
+        full(last)
+        val body = tag("d1-page-viewport").fetchSemanticsNode().boundsInRoot
+        val end = last.fetchSemanticsNode().boundsInRoot.bottom
+        val density = compose.activity.resources.displayMetrics.density
+        val gap = (body.bottom - end) / density
+        check(gap in 0f..24f) { "HOLD_D1_BODY_FILL: unused bottom gap=${gap}dp; maximum=24dp" }
     }
 
     private fun capture(

@@ -161,7 +161,11 @@ private fun SleepSessionCard(
 ) {
     val seconds = SleepPlotPolicy.secondsByStage(session)
     val asleep = seconds.filterKeys { it in asleepStageNames }.values.sum()
-    R6Card(color = r7MetricSurface(LiveMetric.SLEEP_DURATION), verticalPadding = 2.dp) {
+    R6Card(
+        modifier = Modifier.testTag("d1-sleep-card"),
+        color = r7MetricSurface(LiveMetric.SLEEP_DURATION),
+        verticalPadding = 2.dp,
+    ) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 32.dp).testTag("r7-sleep-summary"),
             verticalAlignment = Alignment.CenterVertically,
@@ -173,7 +177,11 @@ private fun SleepSessionCard(
                 } else {
                     "${r7HoursMinutes(Duration.between(session.start, session.end).seconds)} session"
                 }
-            Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+            Text(
+                title,
+                modifier = Modifier.weight(1f),
+                style = if (d1ExpandedSquare()) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
+            )
             Text(
                 sleepRange(session, zone),
                 modifier = Modifier.weight(1f),
@@ -264,7 +272,7 @@ private fun StageTotalRows(seconds: Map<String, Long>) {
                         Text(
                             "$name · ${stageSeconds / SECONDS_PER_MINUTE} min",
                             Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = if (d1ExpandedSquare()) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
                         )
                     }
                     if (pair.size < columns) Box(Modifier.weight(1f))

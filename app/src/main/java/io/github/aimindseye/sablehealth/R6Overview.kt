@@ -63,6 +63,7 @@ internal fun MetricOverview(
         val twoColumns = maxWidth >= TWO_COLUMN_WIDTH.dp && configuration.fontScale <= MAX_COMPACT_FONT
         val pages = metricPages(metrics, twoColumns, expanded, windowHeight)
         val current = pageIndex.coerceIn(pages.indices)
+        val rowHeight = if (expanded && twoColumns) d1OverviewHeight(LocalD1BodyHeight.current, state.section == Section.MOVE) else 0.dp
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             R6ModeHeading(state, period = {
                 if (pages.size > 1) {
@@ -74,7 +75,7 @@ internal fun MetricOverview(
             pages[current].chunked(if (twoColumns) 2 else 1).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     pair.forEach { metric ->
-                        Box(Modifier.weight(1f)) { MetricOverviewCard(state, snapshot, metric, calendar, choose) }
+                        Box(Modifier.weight(1f)) { MetricOverviewCard(state, snapshot, metric, calendar, rowHeight, choose) }
                     }
                     if (twoColumns && pair.size == 1) Box(Modifier.weight(1f))
                 }
@@ -114,6 +115,7 @@ private fun MetricOverviewCard(
     snapshot: LiveSnapshot,
     metric: LiveMetric,
     calendar: List<LocalDate>,
+    rowHeight: Dp,
     choose: (LiveMetric) -> Unit,
 ) {
     val points = calendar.map { snapshot.metrics[metric]?.on(it) }
@@ -124,16 +126,19 @@ private fun MetricOverviewCard(
             Modifier
                 .fillMaxWidth()
                 .testTag("r7-metric-${metric.name}")
-                .sizeIn(minHeight = 48.dp)
+                .sizeIn(minHeight = maxOf(48.dp, rowHeight))
                 .onFocusChanged { focused = it.isFocused }
                 .then(r7FocusOutline(focused, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large))
                 .clickable { choose(metric) },
         color = r7MetricSurface(metric),
         shape = MaterialTheme.shapes.large,
     ) {
-        Column(Modifier.padding(horizontal = 5.dp, vertical = 2.dp)) {
+        Column(
+            Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+            verticalArrangement = if (rowHeight > 0.dp) Arrangement.SpaceEvenly else Arrangement.Top,
+        ) {
             OverviewReading(snapshot, metric, history)
-            if (state.modeFor(state.section) == ViewMode.GRAPHS) OverviewPlot(state, metric, calendar, points)
+            if (state.modeFor(state.section) == ViewMode.GRAPHS) OverviewPlot(state, metric, calendar, points, rowHeight)
         }
     }
 }
@@ -150,12 +155,13 @@ private fun OverviewReading(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
+    val readingStyle = if (d1ExpandedSquare()) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium
     if (history == null) {
         val point = LiveHealthPolicy.dashboardPoint(snapshot, metric)
         val series = snapshot.metrics[metric]
         Text(
             point?.let { displayValue(metric, it) } ?: "—",
-            style = MaterialTheme.typography.titleMedium,
+            style = readingStyle,
         )
         val detail =
             when {
@@ -167,7 +173,7 @@ private fun OverviewReading(
     } else {
         val values = history.dropLast(1).mapNotNull { it?.value }
         val mean = if (values.isEmpty()) "—" else "${formatNumber(values.average())} ${metric.unit}".trim()
-        Text(mean, style = MaterialTheme.typography.titleMedium)
+        Text(mean, style = readingStyle)
         Text("Mean · excl. today", style = MaterialTheme.typography.labelSmall)
     }
 }
@@ -178,9 +184,14 @@ private fun OverviewPlot(
     metric: LiveMetric,
     calendar: List<LocalDate>,
     points: List<LivePoint?>,
+    rowHeight: Dp,
 ) {
     if (points.any { it != null }) {
-        R6Plot(PlotData(calendar, points.map { it?.value }, metric, state.r6.chart(metric)), compact = true)
+        R6Plot(
+            PlotData(calendar, points.map { it?.value }, metric, state.r6.chart(metric)),
+            compact = true,
+            minimumHeight = d1OverviewPlotHeight(rowHeight),
+        )
     } else {
         Text("Open for details", style = MaterialTheme.typography.labelSmall)
     }

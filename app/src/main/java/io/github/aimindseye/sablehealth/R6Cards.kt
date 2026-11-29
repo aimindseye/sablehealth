@@ -19,6 +19,7 @@ internal fun R6Card(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.surface,
     verticalPadding: Dp = 6.dp,
+    arrangement: Arrangement.Vertical = Arrangement.spacedBy(2.dp),
     content: @Composable () -> Unit,
 ) {
     Surface(
@@ -28,7 +29,7 @@ internal fun R6Card(
     ) {
         Column(
             Modifier.padding(horizontal = 6.dp, vertical = verticalPadding),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = arrangement,
         ) { content() }
     }
 }
