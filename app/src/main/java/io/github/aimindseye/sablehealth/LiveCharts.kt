@@ -24,6 +24,7 @@ import kotlin.math.abs
 private const val BAR_WIDTH_FRACTION = 0.7f
 private const val SECONDS_PER_HOUR = 3600L
 private const val HOURLY_CHART_HEIGHT_DP = 24
+private const val EXPANDED_HOURLY_CHART_DP = 44
 private const val DEEP_STAGE_COLOR = 0xFF5554A8
 private const val REM_STAGE_COLOR = 0xFFA18AE0
 private const val AWAKE_STAGE_COLOR = 0xFFD9A46B
@@ -54,7 +55,8 @@ internal fun TodayStepsChart(snapshot: LiveSnapshot) {
             (0 until hours).map { hour ->
                 byTime[window.todayStart.plusSeconds(hour * SECONDS_PER_HOUR)]?.count?.toDouble()
             }
-        BarChart(values, "Today's observed hourly steps; gaps unknown", HOURLY_CHART_HEIGHT_DP)
+        val height = if (d1ExpandedSquare()) EXPANDED_HOURLY_CHART_DP else HOURLY_CHART_HEIGHT_DP
+        BarChart(values, "Today's observed hourly steps; gaps unknown", height)
     }
 }
 

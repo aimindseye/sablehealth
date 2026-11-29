@@ -186,8 +186,10 @@ private fun SleepSessionCard(
         } else if (seconds.isEmpty()) {
             Text("No stages exported")
         }
-        if (!graph) {
+        if (!graph || d1ExpandedSquare()) {
             SleepTotals(session, seconds, asleep)
+        }
+        if (!graph) {
             M2SleepDetails(session)
             SleepTextActions(session, zone, seconds.isNotEmpty(), historyAction)
         }

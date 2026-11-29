@@ -59,6 +59,42 @@ class R7VisualRegressionTest {
     @Test
     fun lightSquareScreenShowsApprovedContentWithoutScrolling() = exercise("light", SablePalette.blueLightSurface)
 
+    @Test
+    @Config(qualifiers = "w574dp-h576dp")
+    fun expandedSquareUsesWideSleepCardAndLargerPlots() {
+        val state = setup("dark")
+        compose.setContent {
+            SableHealthTheme("dark") {
+                Surface(Modifier.fillMaxSize()) {
+                    HealthAppContent(state, DeviceProfile.TITAN2)
+                }
+            }
+        }
+        val steps = compose.onNodeWithTag("r7-widget-STEPS", useUnmergedTree = true)
+        val sleep = compose.onNodeWithTag("r7-widget-SLEEP_STAGES", useUnmergedTree = true)
+        val hrv = compose.onNodeWithTag("r7-widget-HRV", useUnmergedTree = true)
+        full(steps, 140f)
+        full(sleep, 94f)
+        full(hrv, 68f)
+        check(sleep.fetchSemanticsNode().boundsInRoot.width > steps.fetchSemanticsNode().boundsInRoot.width)
+        full(compose.onNodeWithContentDescription("Step goal progress"), 48f)
+        section(state, Section.MOVE)
+        full(compose.onNodeWithTag("r7-metric-EXERCISE_SESSIONS", useUnmergedTree = true), 48f)
+        full(compose.onNodeWithContentDescription("Steps, 7 days; gaps are missing data"), 40f)
+        compose.onNodeWithTag("r7-metric-STEPS").performClick()
+        full(compose.onNodeWithContentDescription("Steps, 7 days; gaps are missing data"), 158f)
+        section(state, Section.SLEEP)
+        full(compose.onNodeWithContentDescription("Sleep stage transitions with recorded times"), 172f)
+        compose.onNodeWithText("Light · 10 min").assertIsDisplayed()
+        compose.onNodeWithText("REM · 20 min").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Sleep graph type").performClick()
+        compose.onNodeWithText("Donut").performClick()
+        compose.onNodeWithText("Light · 10 min").assertIsDisplayed()
+        section(state, Section.DASHBOARD)
+        compose.runOnIdle { state.r6.chooseStepGoal(0) }
+        full(compose.onNodeWithContentDescription("Today's observed hourly steps; gaps unknown"), 44f)
+    }
+
     private fun exercise(
         appearance: String,
         primary: Color,

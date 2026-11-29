@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +18,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.aimindseye.sablehealth.core.DashboardWidget
 import io.github.aimindseye.sablehealth.core.LiveHealthPolicy
@@ -27,6 +29,9 @@ import io.github.aimindseye.sablehealth.core.WidgetStyle
 
 private const val WIDE_THRESHOLD = 310
 private const val LARGE_FONT = 1.3f
+private const val EXPANDED_HERO_DP = 140
+private const val EXPANDED_WIDE_DP = 94
+private const val EXPANDED_COMPACT_DP = 68
 private val activityMetrics =
     listOf(
         LiveMetric.STEPS,
@@ -104,8 +109,11 @@ private fun LiveDashboard(
 ) {
     Text("Dashboard", style = MaterialTheme.typography.titleLarge)
     val widgets = state.dashboard.widgets
+    val expanded = d1ExpandedSquare()
     BoxWithConstraints {
-        if (maxWidth >= WIDE_THRESHOLD.dp && LocalConfiguration.current.fontScale <= LARGE_FONT) {
+        if (expanded) {
+            ExpandedLiveDashboard(state, snapshot, widgets)
+        } else if (maxWidth >= WIDE_THRESHOLD.dp && LocalConfiguration.current.fontScale <= LARGE_FONT) {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 widgets.chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -124,14 +132,34 @@ private fun LiveDashboard(
 }
 
 @Composable
+private fun ExpandedLiveDashboard(
+    state: SableAppState,
+    snapshot: LiveSnapshot,
+    widgets: List<DashboardWidget>,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            widgets.take(2).forEach { widget ->
+                Box(Modifier.weight(1f)) { LiveWidget(state, snapshot, widget, true, EXPANDED_HERO_DP.dp) }
+            }
+        }
+        widgets.drop(2).forEachIndexed { index, widget ->
+            val height = if (index == 0) EXPANDED_WIDE_DP.dp else EXPANDED_COMPACT_DP.dp
+            LiveWidget(state, snapshot, widget, true, height)
+        }
+    }
+}
+
+@Composable
 private fun LiveWidget(
     state: SableAppState,
     snapshot: LiveSnapshot,
     widget: DashboardWidget,
     hero: Boolean,
+    minimumHeight: Dp = 0.dp,
 ) {
     R6Card(
-        modifier = Modifier.testTag("r7-widget-${widget.name}"),
+        modifier = Modifier.heightIn(min = minimumHeight).testTag("r7-widget-${widget.name}"),
         color = r7MetricSurface(widgetMetric(widget)),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -210,7 +238,12 @@ internal fun LiveMetricValue(
 ) {
     val series = snapshot.metrics[metric]
     val point = LiveHealthPolicy.dashboardPoint(snapshot, metric)
-    val style = if (prominent) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium
+    val style =
+        when {
+            prominent && d1ExpandedSquare() -> MaterialTheme.typography.headlineMedium
+            prominent -> MaterialTheme.typography.headlineSmall
+            else -> MaterialTheme.typography.titleMedium
+        }
     Text(point?.let { displayValue(metric, it) } ?: "—", style = style)
     val detail =
         when {

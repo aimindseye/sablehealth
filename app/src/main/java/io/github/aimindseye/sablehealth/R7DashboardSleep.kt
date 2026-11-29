@@ -18,6 +18,7 @@ import io.github.aimindseye.sablehealth.core.LiveSnapshot
 import io.github.aimindseye.sablehealth.core.SleepPlotPolicy
 import java.time.Duration
 
+private const val EXPANDED_SLEEP_STRIP_DP = 28
 private val asleepNames = setOf("Asleep (unspecified)", "Light", "Deep", "REM")
 
 @Composable
@@ -48,11 +49,12 @@ internal fun R7SleepWidgetReading(
 internal fun R7DashboardSleepStrip(sleep: LiveSleep) {
     val stages = SleepPlotPolicy.intervals(sleep)
     val palette = stagePalette()
+    val height = if (d1ExpandedSquare()) EXPANDED_SLEEP_STRIP_DP.dp else 18.dp
     if (stages.isEmpty()) {
         Text("No stages exported", style = MaterialTheme.typography.labelSmall)
     } else {
         Canvas(
-            Modifier.fillMaxWidth().height(18.dp).semantics {
+            Modifier.fillMaxWidth().height(height).semantics {
                 contentDescription = "Recorded sleep stages; gaps unknown"
             },
         ) {

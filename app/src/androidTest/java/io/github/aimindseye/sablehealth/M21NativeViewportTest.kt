@@ -54,13 +54,22 @@ class M21NativeViewportTest {
     @Test
     fun darkQ25() = exercise("dark")
 
-    private fun exercise(appearance: String) {
+    @Test
+    fun lightTitan2() = exercise("light", DeviceProfile.TITAN2)
+
+    @Test
+    fun darkTitan2() = exercise("dark", DeviceProfile.TITAN2)
+
+    private fun exercise(
+        appearance: String,
+        profile: DeviceProfile = DeviceProfile.Q25,
+    ) {
         val current = mutableStateOf(fixtureState(appearance))
         compose.setContent {
             SableHealthTheme(appearance) {
                 Surface(Modifier.fillMaxSize()) {
                     key(current.value) {
-                        Box { HealthAppContent(current.value, DeviceProfile.Q25) }
+                        Box { HealthAppContent(current.value, profile) }
                     }
                 }
             }
@@ -68,7 +77,7 @@ class M21NativeViewportTest {
         val failures = mutableListOf<String>()
         val cases =
             linkedMapOf<String, () -> Unit>(
-                "dashboard" to { dashboard(appearance) },
+                "dashboard" to { dashboard(appearance, profile) },
                 "vitals" to { vitals(appearance) },
                 "hrv-graph" to { historyGraph(appearance, LiveMetric.HRV) },
                 "hrv-text" to { historyText(appearance, LiveMetric.HRV) },
@@ -76,9 +85,9 @@ class M21NativeViewportTest {
                 "resting-hr-graph" to { historyGraph(appearance, LiveMetric.RESTING_HR) },
                 "resting-hr-text" to { historyText(appearance, LiveMetric.RESTING_HR) },
                 "resting-hr-method" to { historyMethods(appearance, LiveMetric.RESTING_HR) },
-                "move" to { move(appearance) },
-                "trends" to { trends(appearance) },
-                "sleep-graph" to { sleepGraph(appearance) },
+                "move" to { move(appearance, profile) },
+                "trends" to { trends(appearance, profile) },
+                "sleep-graph" to { sleepGraph(appearance, profile) },
                 "sleep-text" to { sleepText(appearance) },
                 "sleep-efficiency" to { sleepEfficiencyDetails(appearance) },
                 "sources" to { sources(appearance) },
@@ -109,11 +118,19 @@ class M21NativeViewportTest {
         }
     }
 
-    private fun dashboard(appearance: String) {
+    private fun dashboard(
+        appearance: String,
+        profile: DeviceProfile,
+    ) {
         DashboardWidget.entries
             .filter {
                 it in listOf(DashboardWidget.STEPS, DashboardWidget.HEART_RATE, DashboardWidget.SLEEP_STAGES, DashboardWidget.HRV)
             }.forEach { full(tag("r7-widget-${it.name}")) }
+        if (profile == DeviceProfile.TITAN2) {
+            val hero = tag("r7-widget-STEPS").fetchSemanticsNode().boundsInRoot
+            val wide = tag("r7-widget-SLEEP_STAGES").fetchSemanticsNode().boundsInRoot
+            check(wide.width > hero.width && wide.top >= hero.bottom)
+        }
         capture(appearance, "dashboard")
     }
 
@@ -125,37 +142,55 @@ class M21NativeViewportTest {
         capture(appearance, "vitals")
     }
 
-    private fun move(appearance: String) {
+    private fun move(
+        appearance: String,
+        profile: DeviceProfile,
+    ) {
         tab(Section.MOVE)
         full(tag("r7-metric-STEPS"))
         full(tag("r7-metric-DISTANCE"))
         full(tag("r7-metric-CALORIES"))
         full(tag("r7-metric-ACTIVE_CALORIES"))
         capture(appearance, "move")
-        clickIcon("Next metrics")
-        full(tag("r7-metric-EXERCISE_SESSIONS"))
-        full(tag("r7a-row-Heart-rate zones"))
+        if (profile == DeviceProfile.TITAN2) {
+            full(tag("r7-metric-EXERCISE_SESSIONS"))
+            full(tag("r7a-row-Heart-rate zones"))
+            tag("r7-metric-STEPS").performClick()
+            full(compose.onNodeWithContentDescription("Steps, 7 days; gaps are missing data"))
+        } else {
+            clickIcon("Next metrics")
+            full(tag("r7-metric-EXERCISE_SESSIONS"))
+            full(tag("r7a-row-Heart-rate zones"))
+        }
         capture(appearance, "move-more")
     }
 
-    private fun trends(appearance: String) {
+    private fun trends(
+        appearance: String,
+        profile: DeviceProfile,
+    ) {
         tab(Section.TRENDS)
         listOf(LiveMetric.STEPS, LiveMetric.DISTANCE, LiveMetric.ACTIVE_CALORIES, LiveMetric.CALORIES).forEach {
             full(tag("r7-metric-${it.name}"))
         }
         capture(appearance, "trends")
-        clickIcon("Next metrics")
-        clickIcon("Next metrics")
-        clickIcon("Next metrics")
+        repeat(if (profile == DeviceProfile.TITAN2) 2 else 3) { clickIcon("Next metrics") }
         full(tag("r7-metric-SKIN_TEMPERATURE"))
     }
 
-    private fun sleepGraph(appearance: String) {
+    private fun sleepGraph(
+        appearance: String,
+        profile: DeviceProfile,
+    ) {
         tab(Section.SLEEP)
         full(tag("r7-sleep-summary"))
         full(compose.onNodeWithContentDescription("Sleep stage transitions with recorded times"))
         listOf("Previous stage", "Next stage", "Sleep details").forEach { full(tag("r7-icon-$it")) }
         full(tag("r7-choice-Transition labels"))
+        if (profile == DeviceProfile.TITAN2) {
+            full(compose.onNodeWithText("Light · 20 min"))
+            full(compose.onNodeWithText("REM · 20 min"))
+        }
         capture(appearance, "sleep")
         clickIcon("Sleep details")
         tag("r7a-row-Sleep efficiency").performScrollTo().assertIsDisplayed()

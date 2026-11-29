@@ -39,6 +39,7 @@ private const val TWO_COLUMN_WIDTH = 320
 private const val MAX_COMPACT_FONT = 1.3f
 private const val COMPACT_SCREEN_HEIGHT = 500
 private const val METRICS_PER_PAGE = 4
+private const val EXPANDED_METRICS_PER_PAGE = 6
 
 @Composable
 internal fun MetricOverview(
@@ -55,11 +56,13 @@ internal fun MetricOverview(
             LocalWindowInfo.current.containerSize.height
                 .toDp()
         }
+    val expanded = d1ExpandedSquare()
     var pageIndex by rememberSaveable(state.section) { mutableIntStateOf(0) }
     BoxWithConstraints {
         val twoColumns = maxWidth >= TWO_COLUMN_WIDTH.dp && configuration.fontScale <= MAX_COMPACT_FONT
-        val paged = twoColumns && windowHeight <= COMPACT_SCREEN_HEIGHT.dp
-        val pages = if (paged) metrics.chunked(METRICS_PER_PAGE) else listOf(metrics)
+        val paged = twoColumns && (expanded || windowHeight <= COMPACT_SCREEN_HEIGHT.dp)
+        val pageSize = if (expanded) EXPANDED_METRICS_PER_PAGE else METRICS_PER_PAGE
+        val pages = if (paged) metrics.chunked(pageSize) else listOf(metrics)
         val current = pageIndex.coerceIn(pages.indices)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             R6ModeHeading(state, period = {

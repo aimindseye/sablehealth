@@ -55,6 +55,8 @@ private const val FULL_CHART_DP = 112
 private const val COMBINED_MIN_WIDTH_DP = 350
 private const val COMBINED_MAX_FONT_SCALE = 1.3f
 private const val MINI_CHART_DP = 32
+private const val EXPANDED_MINI_CHART_DP = 40
+private const val EXPANDED_FULL_CHART_DP = 158
 private const val MINI_INSET_DP = 4f
 private const val CELL_CENTER = .5f
 private const val SELECTION_ALPHA = .35f
@@ -123,10 +125,18 @@ internal fun R6Plot(
             colors.primary
         }
     val interactive = if (compact) Modifier else plotInteraction(data, selected, select)
+    val expanded = d1ExpandedSquare()
+    val height =
+        when {
+            expanded && compact -> EXPANDED_MINI_CHART_DP
+            expanded -> EXPANDED_FULL_CHART_DP
+            compact -> MINI_CHART_DP
+            else -> FULL_CHART_DP
+        }
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(if (compact) MINI_CHART_DP.dp else FULL_CHART_DP.dp)
+            .height(height.dp)
             .semantics { contentDescription = description }
             .then(interactive),
     ) {

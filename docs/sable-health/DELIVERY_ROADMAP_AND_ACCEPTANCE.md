@@ -1,5 +1,7 @@
 # Sable Health — staged delivery plan and quality gates
 
+**2026-11-29 execution order after M2.1 / Bridge R13:** D1 Titan 2 primary qualification → W1 Fitbit Air reminders/haptics → M3 reconciliation and Samsung/FitMesh record coverage → M6-A private Titan 2/S25 Ultra sync → M3.1 unified dashboard → W3 Sable Watch → M4 wellness analytics → W2 native COLMI (deferred while FitMesh works) → M6-B durable history → M5 → M7. Q25 powered off; P26 not available; retain synthetic compatibility. This supersedes the old device testing order; D1 physical acceptance remains pending. See [D1 acceptance](../D1_TITAN2_ACCEPTANCE.md).
+
 **Status (2026-11-26):** M1-C/R7/R7A are integrated. Bridge R11.4 implementation and docs are merged; unattended Q25 acceptance remains open in [Bridge issue #10](https://github.com/aimindseye/sablehealth-bridge/issues/10). M2 is the next implementation milestone. Earlier sections and immediate queue below describe the historical plan, not current merge status.
 
 ## M0/R5.4 baseline — HOLD for merge
