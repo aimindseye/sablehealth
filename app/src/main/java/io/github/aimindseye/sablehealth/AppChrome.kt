@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,12 +67,19 @@ private fun HealthAppBody(
             return@Column
         }
         HealthHeader(
-            title = "Sable Health",
+            title =
+                if (profile == DeviceProfile.Q25 || state.page == Page.MAIN) {
+                    "Sable Health"
+                } else {
+                    state.page.name
+                        .lowercase()
+                        .replaceFirstChar(Char::uppercaseChar)
+                },
             subtitle = healthSubtitle(state, profile, dashboardOnQ25),
             compactQ25 = profile == DeviceProfile.Q25,
             actions =
                 HeaderActions(
-                    onBack = null,
+                    onBack = if (state.page == Page.MAIN) null else state::back,
                     onSources = { state.page = Page.SOURCES },
                     onSettings = { state.page = Page.SETTINGS },
                     onRefresh = if (mainLive) state::refreshLive else null,
@@ -199,37 +207,69 @@ private fun HealthPage(
     }
 }
 
+private const val Q25_HEADER_ACTION_WIDTH_DP = 76
+
+internal data class HeaderActions(
+    val onBack: (() -> Unit)?,
+    val onSources: () -> Unit,
+    val onSettings: () -> Unit,
+    val onRefresh: (() -> Unit)? = null,
+    val iconChrome: Boolean = false,
+    val onSourceFilter: (() -> Unit)? = null,
+)
+
 @Composable
-internal fun FocusButton(
-    label: String,
-    onClick: () -> Unit,
-    selected: Boolean = false,
-    modifier: Modifier = Modifier,
+internal fun HealthHeader(
+    title: String,
+    subtitle: String,
+    compactQ25: Boolean,
+    actions: HeaderActions,
 ) {
-    var focused by remember { mutableStateOf(false) }
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier =
-            modifier
-                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                .onFocusChanged { focused = it.isFocused }
-                .then(r7FocusOutline(focused, colors.primary, MaterialTheme.shapes.small))
-                .clickable(onClick = onClick)
-                .focusable(),
-        color = if (selected) colors.surfaceVariant else colors.surface,
-        shape = MaterialTheme.shapes.small,
+    Column(
+        Modifier.fillMaxWidth().padding(
+            horizontal = 10.dp,
+            vertical = if (compactQ25) 0.dp else 4.dp,
+        ),
     ) {
-        Box(
-            Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelLarge,
-                color = if (selected) colors.primary else colors.onSurface,
-            )
+            actions.onBack?.let { goBack ->
+                if (actions.iconChrome) {
+                    R6IconButton("Back", R.drawable.ic_r6_back, goBack)
+                } else {
+                    FocusButton("←", goBack, modifier = Modifier.width(48.dp))
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                HeaderBrand(title, subtitle, compactQ25, actions.onSourceFilter, Modifier.fillMaxWidth())
+            }
+            if (actions.iconChrome) {
+                actions.onRefresh?.let { R6IconButton("Refresh", R.drawable.ic_r6_refresh, it) }
+                R6IconButton("Sources", R.drawable.ic_r6_sources, actions.onSources)
+                R6IconButton("Settings", R.drawable.ic_r6_settings, actions.onSettings)
+            } else if (compactQ25) {
+                // Constrain the row's actions before measuring the weighted brand column.
+                // A full-width child in an unbounded Row used to hide the brand and Settings.
+                Q25ChromeButton(
+                    "Sources",
+                    actions.onSources,
+                    modifier = Modifier.width(Q25_HEADER_ACTION_WIDTH_DP.dp),
+                )
+                Q25ChromeButton(
+                    "Settings",
+                    actions.onSettings,
+                    modifier = Modifier.width(Q25_HEADER_ACTION_WIDTH_DP.dp),
+                )
+            } else {
+                FocusButton("Sources", actions.onSources)
+                FocusButton("Settings", actions.onSettings)
+            }
         }
     }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 private const val Q25_TOUCH_HEIGHT_DP = 48
@@ -238,7 +278,7 @@ private const val Q25_CHROME_TEXT_SP = 12
 
 /** Tighter visual pill with a full 48dp hit target for touch, trackpad and accessibility. */
 @Composable
-internal fun Q25ChromeButton(
+private fun Q25ChromeButton(
     label: String,
     onClick: () -> Unit,
     selected: Boolean = false,

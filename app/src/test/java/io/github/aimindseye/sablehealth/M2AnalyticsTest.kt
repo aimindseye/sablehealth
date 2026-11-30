@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import io.github.aimindseye.sablehealth.core.EfficiencyStatus
 import io.github.aimindseye.sablehealth.core.LiveMetric
 import io.github.aimindseye.sablehealth.core.LivePoint
+import io.github.aimindseye.sablehealth.core.LiveSeries
 import io.github.aimindseye.sablehealth.core.LiveSleep
 import io.github.aimindseye.sablehealth.core.LiveStage
 import io.github.aimindseye.sablehealth.core.LiveStatus
@@ -126,7 +127,10 @@ class M2AnalyticsTest {
         val point = LivePoint(start.atOffset(ZoneOffset.UTC).toLocalDate(), 40.0, start, setOf("fixture.writer"))
         val records = mutableStateOf<List<LivePoint?>>(listOf(null, point))
         val status = mutableStateOf<LiveStatus?>(LiveStatus.PARTIAL)
-        show("dark") { M2HistoryEvidence(LiveMetric.HRV, status.value, records.value, ZoneOffset.UTC) }
+        show("dark") {
+            val series = status.value?.let { LiveSeries(it, records.value.filterNotNull()) }
+            M2HistoryEvidence(LiveMetric.HRV, series, records.value, ZoneOffset.UTC)
+        }
         clickRow("Method and sources")
         visible(historyMethod(LiveMetric.HRV))
         visible("Coverage: Partial history · method v1")

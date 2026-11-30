@@ -95,7 +95,7 @@ private fun StackedSleepHistory(
     R6SleepHistoryBars(snapshot, period)
     val series = snapshot.metrics[LiveMetric.SLEEP_DURATION]
     val points = calendar(snapshot, period).map { series?.on(it) }
-    M2HistoryEvidence(LiveMetric.SLEEP_DURATION, series?.status, points, snapshot.window.zone, series)
+    M2HistoryEvidence(LiveMetric.SLEEP_DURATION, series, points, snapshot.window.zone)
 }
 
 @Composable

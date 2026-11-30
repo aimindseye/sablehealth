@@ -60,6 +60,5 @@ class M3ComparisonTest {
         value: Double,
     ): LivePoint = LivePoint(window.today, value, null, setOf(writer))
 
-    private fun snapshot(series: LiveSeries): LiveSnapshot =
-        LiveSnapshot(window, mapOf(LiveMetric.STEPS to series), emptyList())
+    private fun snapshot(series: LiveSeries) = LiveSnapshot(window, mapOf(LiveMetric.STEPS to series), emptyList())
 }
