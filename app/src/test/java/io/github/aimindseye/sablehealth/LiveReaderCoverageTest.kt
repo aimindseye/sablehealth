@@ -13,6 +13,7 @@ import io.github.aimindseye.sablehealth.core.LivePoint
 import io.github.aimindseye.sablehealth.core.LiveSeries
 import io.github.aimindseye.sablehealth.core.LiveStatus
 import io.github.aimindseye.sablehealth.core.LiveWindow
+import io.github.aimindseye.sablehealth.core.M3ReadPlan
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -22,6 +23,7 @@ import org.robolectric.annotation.Config
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlin.reflect.KClass
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -95,6 +97,41 @@ class LiveReaderCoverageTest {
             check(stageName(-1) == "Unknown")
         }
 
+    @Test
+    fun discoveryFailureDoesNotDiscardAggregateAndCancellationPropagates() =
+        runBlocking {
+            val queries = TestQueries()
+            queries.discoveryFailure = IllegalStateException("fixture")
+            val reader = LiveHealthReader(queries, access(setOf(steps)), window)
+            val first = reader.load().metrics.getValue(LiveMetric.STEPS)
+            check(first.on(window.today)?.value == 1234.0)
+            check(first.candidateWriters == setOf("fixture.writer"))
+            queries.discoveryFailure = null
+            queries.discovered = setOf("other.writer")
+            val second = reader.load().metrics.getValue(LiveMetric.STEPS)
+            check(second.candidateWriters == setOf("fixture.writer", "other.writer"))
+            queries.discoveryFailure = CancellationException("fixture")
+            check(runCatching { reader.load() }.exceptionOrNull() is CancellationException)
+        }
+
+    @Test
+    fun metricPreferenceUsesScopedAdapterAndTargetSkipsDiscoveryAndHours() =
+        runBlocking {
+            val unscoped = TestQueries()
+            val scoped = TestQueries()
+            val plan = M3ReadPlan(preferred = mapOf(LiveMetric.STEPS to "fixture.writer"), target = LiveMetric.STEPS)
+            val result =
+                LiveHealthReader(unscoped, access(setOf(steps)), window, plan) {
+                    check(it == LiveMetric.STEPS)
+                    scoped
+                }.load()
+            val series = result.metrics.getValue(LiveMetric.STEPS)
+            check(series.originFilter == setOf("fixture.writer"))
+            check(series.on(window.today)?.value == 1234.0)
+            check(result.metrics.keys == setOf(LiveMetric.STEPS) && result.stepHours.isEmpty())
+            check(unscoped.aggregates == 0 && unscoped.discoveryCalls == 0 && scoped.aggregates == 1)
+        }
+
     private fun access(granted: Set<String>): ConnectStatus =
         ConnectStatus(
             "Available",
@@ -123,6 +160,18 @@ class LiveReaderCoverageTest {
         var sleeps = emptyList<SleepSessionRecord>()
         var repeatingPage = false
         var failure: Exception? = null
+        var discoveryFailure: Exception? = null
+        var discovered = emptySet<String>()
+        var discoveryCalls = 0
+
+        override suspend fun <T : Record> discoverWriters(
+            type: KClass<T>,
+            window: LiveWindow,
+        ): Set<String> {
+            discoveryCalls++
+            discoveryFailure?.let { throw it }
+            return discovered
+        }
 
         override suspend fun <T : Record> readPage(request: ReadRecordsRequest<T>): LiveRecordPage<T> {
             reads++
