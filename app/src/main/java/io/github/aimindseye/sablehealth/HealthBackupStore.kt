@@ -56,9 +56,10 @@ internal fun healthBackupStore(context: Context): LocalBackupStore {
 private fun healthUiField(key: String): BackupField? =
     when (key) {
         "appearance" -> backupString { it in setOf("system", "light", "dark") }
-        "dashboard.widgets.v1" -> backupString {
-            DashboardWidgetSelection.serialize(DashboardWidgetSelection.restore(it)) == it
-        }
+        "dashboard.widgets.v1" ->
+            backupString {
+                DashboardWidgetSelection.serialize(DashboardWidgetSelection.restore(it)) == it
+            }
         "r6.goal.steps" -> backupInteger { it >= 0 }
         "r6.sleep.graph" -> backupString { it in setOf("Timeline", "Donut", "Stacked") }
         "r6.sleep.labels" -> backupString { it in setOf("Key times", "All times", "Selected") }

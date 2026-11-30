@@ -16,26 +16,19 @@ class HealthBackupStoreTest {
 
     @Test
     fun realSettingsRoundTripWithExclusions() {
-        prefs.edit().clear().putString("appearance", "dark").putString("profile", "auto")
-            .putString("dashboard.widgets.v1", "STEPS,HEART_RATE,SLEEP_STAGES,HRV")
-            .putString("dashboard.style.STEPS", "GRAPH").putString("view.SLEEP", "TEXT")
-            .putInt("r6.period.SLEEP", 7).putString("r6.chart.STEPS", "BAR")
-            .putString("r6.sleep.graph", "Donut").putString("r6.sleep.labels", "Selected")
-            .putInt("r6.goal.steps", 8000).putBoolean("demo", false).putBoolean("live_data", true)
-            .putInt("refresh_minutes", 0).putBoolean("onboarded", true)
-            .putBoolean("fitbit.sync.user_confirmed", true)
-            .putString("m3.mapping.com.fitbit.FitbitMobile", "Fitbit Air")
-            .putString("m3.preferred.SLEEP_DURATION", "com.fitbit.FitbitMobile")
-            .putStringSet("m3.scope", setOf("com.fitbit.FitbitMobile")).commit()
-        reminders.edit().clear().putBoolean("enabled", true).putInt("minutes", 45)
-            .putInt("start", 7).putInt("end", 20).putLong("due", 123).commit()
+        seedSettings()
         val store = healthBackupStore(context)
         val data = store.snapshot()
-        check(data.keys.none { key ->
-            listOf("onboarded", "user_confirmed", "due", "enabled").any(key::endsWith)
-        })
-        prefs.edit().putString("appearance", "light")
-            .putString("m3.mapping.com.fitbit.FitbitMobile", "COLMI R02").commit()
+        check(
+            data.keys.none { key ->
+                listOf("onboarded", "user_confirmed", "due", "enabled").any(key::endsWith)
+            },
+        )
+        prefs
+            .edit()
+            .putString("appearance", "light")
+            .putString("m3.mapping.com.fitbit.FitbitMobile", "COLMI R02")
+            .commit()
         store.restore("ui", data)
         check(prefs.getString("appearance", "") == "dark")
         check(prefs.getString("m3.mapping.com.fitbit.FitbitMobile", "") == "COLMI R02")
@@ -44,10 +37,55 @@ class HealthBackupStoreTest {
         store.restore("data", data)
         store.restore("device", data)
         check(runCatching { store.restore("reminders", data) }.isFailure)
-        reminders.edit().putBoolean("enabled", false).putInt("minutes", 60).commit()
+        reminders
+            .edit()
+            .putBoolean("enabled", false)
+            .putInt("minutes", 60)
+            .commit()
         store.restore("reminders", data)
         check(reminders.getInt("minutes", 0) == 45 && !reminders.getBoolean("enabled", true))
         check(reminders.getLong("due", 0) == 123L)
+        assertInvalidSettings(store, data)
+    }
+
+    private fun seedSettings() {
+        prefs
+            .edit()
+            .clear()
+            .putString("appearance", "dark")
+            .putString("profile", "auto")
+            .putString("dashboard.widgets.v1", "STEPS,HEART_RATE,SLEEP_STAGES,HRV")
+            .putString("dashboard.style.STEPS", "GRAPH")
+            .putString("view.SLEEP", "TEXT")
+            .putInt("r6.period.SLEEP", 7)
+            .putString("r6.chart.STEPS", "BAR")
+            .putString("r6.sleep.graph", "Donut")
+            .putString("r6.sleep.labels", "Selected")
+            .putInt("r6.goal.steps", 8000)
+            .putBoolean("demo", false)
+            .putBoolean("live_data", true)
+            .putInt("refresh_minutes", 0)
+            .putBoolean("onboarded", true)
+            .putBoolean("fitbit.sync.user_confirmed", true)
+            .putString("m3.mapping.com.fitbit.FitbitMobile", "Fitbit Air")
+            .putString("m3.preferred.SLEEP_DURATION", "com.fitbit.FitbitMobile")
+            .putStringSet("m3.scope", setOf("com.fitbit.FitbitMobile"))
+            .commit()
+        reminders
+            .edit()
+            .clear()
+            .putBoolean("enabled", true)
+            .putInt("minutes", 45)
+            .putInt("start", 7)
+            .putInt("end", 20)
+            .putLong("due", 123)
+            .commit()
+    }
+
+    private fun assertInvalidSettings(
+        store: LocalBackupStore,
+        data: Map<String, String>,
+    ) {
         listOf(
             "ui/appearance" to "unknown",
             "ui/dashboard.widgets.v1" to "STEPS",
