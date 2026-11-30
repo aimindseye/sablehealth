@@ -254,6 +254,11 @@ class M21NativeViewportTest {
         clickIcon("Settings")
         compose.onNodeWithText("Dashboard widgets").assertIsDisplayed()
         capture(appearance, "settings")
+        tag("r7a-row-Movement reminders").performScrollTo().performClick()
+        full(tag("r7a-row-Movement reminders"))
+        full(compose.onNodeWithText("Fitbit Air haptics"))
+        full(compose.onNodeWithText("Phone vibration"))
+        capture(appearance, "movement-reminders")
     }
 
     private fun openHistory(metric: LiveMetric) {

@@ -61,6 +61,7 @@ private fun r7aSettingsTitle(state: SableAppState): String =
     when (state.page) {
         Page.SETTINGS -> "Settings"
         Page.SETTINGS_SETUP -> "Permissions & setup"
+        Page.MOVEMENT_REMINDERS -> "Movement reminders"
         Page.WIDGETS -> if (state.widgetBrowsing) "Available widgets" else "Dashboard widgets"
         Page.PHONE_INPUT -> "Phone & keyboard"
         Page.SETTINGS_PRIVACY -> "Privacy & about"
@@ -103,6 +104,7 @@ internal fun R7aAdditionalPage(state: SableAppState) {
         Page.SOURCE_DIAGNOSTICS -> R7aSourceDiagnostics(state)
         Page.SLEEP_DIAGNOSTICS -> LiveSleepDiagnostic(state)
         Page.SETTINGS_SETUP -> R7aSetupSettings(state)
+        Page.MOVEMENT_REMINDERS -> W1ReminderSettings()
         Page.SOURCE_REPORT -> R7aCoverageReport(state)
         Page.SOURCE_COVERAGE -> R7aCoverageCategory(state)
         else -> error("Not an additional R7A page: ${state.page}")

@@ -61,6 +61,7 @@ internal enum class Page {
     SOURCE_COVERAGE,
     SOURCE_REPORT,
     SETTINGS_SETUP,
+    MOVEMENT_REMINDERS,
     SOURCE_PRIVACY,
     M1_DISCOVERY,
     SETTINGS,
@@ -86,6 +87,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         resumeVersion++
         foreground = true
+        W1ReminderController(this).reconcile()
     }
 
     override fun onPause() {

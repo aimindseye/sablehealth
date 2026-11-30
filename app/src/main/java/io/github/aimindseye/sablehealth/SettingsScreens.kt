@@ -33,6 +33,8 @@ internal fun SettingsPage(
         }
         R7aRule()
         R7aRow("Permissions & setup", action = { state.page = Page.SETTINGS_SETUP })
+        R7aRule()
+        R7aRow("Movement reminders", action = { state.page = Page.MOVEMENT_REMINDERS })
     }
     R7aGroup("Device & privacy") {
         Row(Modifier.fillMaxWidth()) {
