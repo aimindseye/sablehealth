@@ -20,7 +20,7 @@ internal class SableAppState(
 
     val companion = CompanionSyncPreferenceState(preferences)
 
-    var profileOverride by mutableStateOf(preferences.getString("profile", "auto") ?: "auto")
+    var profileOverride by mutableStateOf(restoreDeviceProfile(preferences))
         private set
     var appearance by mutableStateOf(preferences.getString("appearance", "system") ?: "system")
         private set
@@ -87,11 +87,11 @@ internal class SableAppState(
         }
 
     fun selectedProfile(detected: DeviceProfile): DeviceProfile =
-        DeviceProfile.entries.firstOrNull { it.name == profileOverride } ?: detected
+        DeviceProfile.selectable.firstOrNull { it.name == profileOverride } ?: detected
 
     fun chooseProfile(value: String) {
-        profileOverride = value
-        preferences.edit().putString("profile", value).apply()
+        profileOverride = DeviceProfile.normalizeOverride(value)
+        preferences.edit().putString("profile", profileOverride).apply()
     }
 
     fun chooseAppearance(value: String) {
@@ -141,7 +141,9 @@ internal fun SableAppState.back() {
     }
     page =
         when (page) {
-            Page.WIDGETS, Page.PHONE_INPUT, Page.SETTINGS_PRIVACY, Page.SETTINGS_SETUP -> Page.SETTINGS
+            Page.WIDGETS, Page.PHONE_INPUT, Page.SETTINGS_PRIVACY, Page.SETTINGS_SETUP,
+            Page.MOVEMENT_REMINDERS,
+            -> Page.SETTINGS
             Page.HELP -> Page.PHONE_INPUT
             Page.SOURCE_DETAIL, Page.SOURCE_COMPANION, Page.SOURCE_DIAGNOSTICS -> Page.SOURCES
             Page.SOURCE_PRIVACY, Page.SLEEP_DIAGNOSTICS -> Page.SOURCE_DIAGNOSTICS
@@ -173,4 +175,11 @@ internal fun SableAppState.refreshSources() {
 internal fun SableAppState.recheckPermissions() {
     connect = ConnectStatus("Checking", "Checking Health Connect platform access")
     diagnosticsVersion++
+}
+
+internal fun restoreDeviceProfile(preferences: SharedPreferences): String {
+    val saved = preferences.getString("profile", null)
+    val normalized = DeviceProfile.normalizeOverride(saved)
+    if (saved != null && saved != normalized) preferences.edit().putString("profile", normalized).apply()
+    return normalized
 }

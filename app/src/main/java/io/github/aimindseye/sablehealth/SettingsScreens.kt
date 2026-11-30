@@ -33,6 +33,8 @@ internal fun SettingsPage(
         }
         R7aRule()
         R7aRow("Permissions & setup", action = { state.page = Page.SETTINGS_SETUP })
+        R7aRule()
+        R7aRow("Movement reminders", action = { state.page = Page.MOVEMENT_REMINDERS })
     }
     R7aGroup("Device & privacy") {
         Row(Modifier.fillMaxWidth()) {
@@ -103,7 +105,7 @@ internal fun PhoneInputPage(
         R7aRow("Automatic detection", chosen = state.profileOverride == "auto", action = {
             state.chooseProfile("auto")
         })
-        DeviceProfile.entries.filter { it in primaryPhoneProfiles }.forEach { option ->
+        DeviceProfile.selectable.filter { it in primaryPhoneProfiles }.forEach { option ->
             R7aRule()
             R7aRow(option.label, chosen = state.profileOverride == option.name, action = {
                 state.chooseProfile(option.name)
@@ -114,7 +116,7 @@ internal fun PhoneInputPage(
         R7aRow("Keyboard controls", detail = "Trackpad, shortcuts and navigation", action = { state.page = Page.HELP })
     }
     R7aGroup("Other profiles") {
-        DeviceProfile.entries.filterNot { it in primaryPhoneProfiles }.forEach { option ->
+        DeviceProfile.selectable.filterNot { it in primaryPhoneProfiles }.forEach { option ->
             R7aRow(option.label, chosen = state.profileOverride == option.name, action = {
                 state.chooseProfile(option.name)
             })
@@ -143,4 +145,4 @@ internal fun SettingsPrivacyPage() {
     R7aNote("Appearance: System · Light · Dark")
 }
 
-private val primaryPhoneProfiles = setOf(DeviceProfile.Q25, DeviceProfile.TITAN2, DeviceProfile.P26)
+private val primaryPhoneProfiles = setOf(DeviceProfile.TITAN2, DeviceProfile.S25_ULTRA)

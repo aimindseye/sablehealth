@@ -49,10 +49,10 @@ class M21NativeViewportTest {
     private val window = LiveWindow(Instant.parse("2026-11-26T20:00:00Z"), ZoneOffset.UTC)
 
     @Test
-    fun lightQ25() = exercise("light")
+    fun lightS25Ultra() = exercise("light")
 
     @Test
-    fun darkQ25() = exercise("dark")
+    fun darkS25Ultra() = exercise("dark")
 
     @Test
     fun lightTitan2() = exercise("light", DeviceProfile.TITAN2)
@@ -62,7 +62,7 @@ class M21NativeViewportTest {
 
     private fun exercise(
         appearance: String,
-        profile: DeviceProfile = DeviceProfile.Q25,
+        profile: DeviceProfile = DeviceProfile.S25_ULTRA,
     ) {
         val current = mutableStateOf(fixtureState(appearance))
         compose.setContent {
@@ -159,22 +159,17 @@ class M21NativeViewportTest {
         full(tag("r7-metric-DISTANCE"))
         full(tag("r7-metric-CALORIES"))
         full(tag("r7-metric-ACTIVE_CALORIES"))
+        full(tag("r7-metric-ACTIVE_MINUTES"))
+        full(tag("r7-metric-EXERCISE_SESSIONS"))
+        full(tag("r7a-row-Heart-rate zones"))
         if (profile == DeviceProfile.TITAN2) {
-            full(tag("r7-metric-ACTIVE_MINUTES"))
-            full(tag("r7-metric-EXERCISE_SESSIONS"))
             filledBody(tag("r7a-row-Heart-rate zones"))
+        } else {
+            compose.onNodeWithContentDescription("Next metrics").assertDoesNotExist()
         }
         capture(appearance, "move")
-        if (profile == DeviceProfile.TITAN2) {
-            full(tag("r7-metric-EXERCISE_SESSIONS"))
-            full(tag("r7a-row-Heart-rate zones"))
-            tag("r7-metric-STEPS").performClick()
-            full(compose.onNodeWithContentDescription("Steps, 7 days; gaps are missing data"))
-        } else {
-            clickIcon("Next metrics")
-            full(tag("r7-metric-EXERCISE_SESSIONS"))
-            full(tag("r7a-row-Heart-rate zones"))
-        }
+        tag("r7-metric-STEPS").performClick()
+        full(compose.onNodeWithContentDescription("Steps, 7 days; gaps are missing data"))
         capture(appearance, "move-more")
     }
 
@@ -191,7 +186,14 @@ class M21NativeViewportTest {
             filledBody(tag("r7-metric-EXERCISE_SESSIONS"))
         }
         capture(appearance, "trends")
-        repeat(if (profile == DeviceProfile.TITAN2) 2 else 3) { clickIcon("Next metrics") }
+        if (profile == DeviceProfile.TITAN2) {
+            repeat(2) { clickIcon("Next metrics") }
+        } else {
+            compose.onNodeWithContentDescription("Next metrics").assertDoesNotExist()
+            full(tag("r7-metric-ACTIVE_MINUTES"))
+            full(tag("r7-metric-EXERCISE_SESSIONS"))
+            tag("r7-metric-SKIN_TEMPERATURE").performScrollTo()
+        }
         full(tag("r7-metric-SKIN_TEMPERATURE"))
     }
 
@@ -254,6 +256,13 @@ class M21NativeViewportTest {
         clickIcon("Settings")
         compose.onNodeWithText("Dashboard widgets").assertIsDisplayed()
         capture(appearance, "settings")
+        tag("r7a-row-Movement reminders").performScrollTo().performClick()
+        full(tag("r7a-row-Movement reminders"))
+        listOf("Interval", "Active from", "Quiet from").forEach { full(tag("r7-choice-$it")) }
+        full(compose.onNodeWithText("Fitbit Air haptics"))
+        full(compose.onNodeWithText("Phone vibration"))
+        full(tag("r7a-row-Test phone reminder"))
+        capture(appearance, "movement-reminders")
     }
 
     private fun openHistory(metric: LiveMetric) {
