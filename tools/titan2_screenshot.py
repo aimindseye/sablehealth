@@ -27,14 +27,14 @@ def physical_display(sf, display, explicit=None):
     """Cross-check default logical display identity against SurfaceFlinger physical IDs.
     If the OS does not expose an unambiguous mapping, require owner selection.
     """
-    ids = set(re.findall(r'^\s*Display\s+([0-9]+)\s+\(', sf, re.MULTILINE))
+    ids = set(re.findall(r'^[ \t]*Display[ \t]+(\d+)[ \t]+\(', sf, re.MULTILINE | re.ASCII))
     require(ids, 'no physical display IDs reported by SurfaceFlinger')
     defaults = set()
     for line in display.splitlines():
         is_default = ('DisplayDeviceInfo{' in line and 'FLAG_DEFAULT_DISPLAY' in line) or (
-            'DisplayInfo{' in line and re.search(r'\bdisplayId\s*[=:]?\s*0\b', line))
+            'DisplayInfo{' in line and re.search(r'\bdisplayId\b(?:[ \t]*[=:])?[ \t]*0\b', line))
         if is_default:
-            defaults.update(re.findall(r'\blocal:([0-9]+)\b', line))
+            defaults.update(re.findall(r'\blocal:(\d+)\b', line, re.ASCII))
     require(len(defaults) <= 1, 'conflicting default display mappings')
     if explicit is not None:
         require(explicit in ids, 'selected display not reported by SurfaceFlinger')

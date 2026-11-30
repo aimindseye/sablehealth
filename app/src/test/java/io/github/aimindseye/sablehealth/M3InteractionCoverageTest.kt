@@ -25,6 +25,7 @@ import io.github.aimindseye.sablehealth.core.LivePoint
 import io.github.aimindseye.sablehealth.core.LiveSeries
 import io.github.aimindseye.sablehealth.core.LiveSleep
 import io.github.aimindseye.sablehealth.core.LiveSnapshot
+import io.github.aimindseye.sablehealth.core.LiveStage
 import io.github.aimindseye.sablehealth.core.LiveStatus
 import io.github.aimindseye.sablehealth.core.LiveWindow
 import kotlinx.coroutines.CompletableDeferred
@@ -35,6 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
 import java.time.ZoneOffset
 
@@ -208,7 +210,10 @@ class M3InteractionCoverageTest {
                     state.section = section
                     state.chooseViewMode(section, mode)
                 }
-                compose.onNodeWithTag("r7-icon-Methods & sources", useUnmergedTree = true).performScrollTo().performClick()
+                compose
+                    .onNodeWithTag("r7-icon-Methods & sources", useUnmergedTree = true)
+                    .performScrollTo()
+                    .performClick()
                 visible("Current source: COLMI R02")
                 compose.onNodeWithText("Close").performClick()
                 compose.runOnIdle { assertEquals(mode, state.modeFor(section)) }
@@ -222,11 +227,18 @@ class M3InteractionCoverageTest {
         state.section = Section.TRENDS
         val point = LivePoint(window.today, 500.0, null, setOf(fitbit))
         val snapshot =
-            LiveSnapshot(window, mapOf(LiveMetric.STEPS to LiveSeries(LiveStatus.AVAILABLE, listOf(point))), emptyList())
+            LiveSnapshot(
+                window,
+                mapOf(LiveMetric.STEPS to LiveSeries(LiveStatus.AVAILABLE, listOf(point))),
+                emptyList(),
+            )
         show { M31MetricMethodsDialog(state, snapshot, listOf(LiveMetric.STEPS, LiveMetric.DISTANCE)) {} }
         visible("Observed means exclude today.")
         visible(historyMethod(LiveMetric.STEPS))
-        compose.onNodeWithTag("r10-method-${window.today}").performScrollTo().assert(hasText("Google Health", substring = true))
+        compose
+            .onNodeWithTag("r10-method-${window.today}")
+            .performScrollTo()
+            .assert(hasText("Google Health", substring = true))
         choose("Methods metric", LiveMetric.DISTANCE.label)
         visible("No observations in this period.")
         compose.runOnIdle { assertEquals(emptySet<String>(), state.m3.selected) }
@@ -269,6 +281,32 @@ class M3InteractionCoverageTest {
         visible("Source: Gadgetbridge")
         compose.onNodeWithText("Close").performClick()
         compose.onNodeWithTag("r7-choice-Sleep session").assert(hasText("Session 2"))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun sleepMethodsRemainAvailableForAllGraphTypesWithRecordedStages() {
+        val state = fixture()
+        state.section = Section.SLEEP
+        state.chooseViewMode(Section.SLEEP, ViewMode.GRAPHS)
+        val start = window.now.minusSeconds(3600)
+        val session = LiveSleep(start, window.now, fitbit, listOf(LiveStage(start, window.now, "Light")))
+        val snapshot = LiveSnapshot(window, emptyMap(), listOf(session))
+        state.r6.chooseSleepGraph("Timeline")
+        show { LiveSleepPage(state, snapshot) }
+        listOf("Timeline", "Donut", "Stacked").forEach { graph ->
+            choose("Sleep graph type", graph)
+            compose
+                .onNodeWithTag("r7-icon-Methods & sources", useUnmergedTree = true)
+                .performScrollTo()
+                .performClick()
+            visible("Source: Google Health")
+            visible("Recorded stages (if exported)")
+            clickRow("Sleep efficiency")
+            visible("Calculate & verify · sleep v1")
+            compose.onNodeWithText("Close").performClick()
+            compose.runOnIdle { assertEquals(graph, state.r6.sleepGraph) }
+        }
     }
 
     @Test

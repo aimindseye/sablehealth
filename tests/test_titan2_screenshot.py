@@ -30,6 +30,20 @@ class CaptureTest(unittest.TestCase):
         self.assertEqual(capture.physical_display(sf, INFO), '123456789')
         self.assertEqual(capture.physical_display(SF, 'DisplayInfo{"Built-in", displayId 0, uniqueId "local:123456789"}'), '123456789')
 
+    def test_default_logical_id_formats_and_nonmatching_fields(self):
+        for field in ('displayId 0', 'displayId=0', 'displayId : 0', 'displayId\t=\t0'):
+            with self.subTest(field=field):
+                info = f'DisplayInfo{{{field}, uniqueId "local:123456789"}}'
+                self.assertEqual(capture.physical_display(SF, info), '123456789')
+        for field in ('displayId 1', 'displayId 01', 'otherdisplayId 0', 'displayIdOther 0',
+                      'displayId' + ' ' * 50000 + '1'):
+            with self.subTest(field=field[:40]), self.assertRaises(ValueError):
+                capture.physical_display(SF, f'DisplayInfo{{{field}, uniqueId "local:123456789"}}')
+        with self.assertRaises(ValueError):
+            capture.physical_display('Display ١٢٣ (HWC display 0)', '', '١٢٣')
+        with self.assertRaises(ValueError):
+            capture.physical_display(SF, INFO.replace('123456789', '١٢٣٤٥٦٧٨٩'))
+
     def test_explicit_mapping_and_wrong_display(self):
         self.assertEqual(capture.physical_display(SF, '', '123456789'), '123456789')
         for sf, info, explicit in [(SF, INFO, '987654321'), (SF, '', '1'), (SF, '', None), ('', INFO, None),
