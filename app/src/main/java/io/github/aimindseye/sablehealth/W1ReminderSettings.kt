@@ -45,7 +45,12 @@ internal fun W1ReminderSettings() {
         R7aRow("Fitbit Air haptics", "Unavailable", detail = "Direct Bluetooth control is not qualified.")
         R7aRule()
         R7aRow("Test phone reminder", action = {
-            status = if (controller.testPhone()) "Test notification posted." else "Enable notifications in Android settings."
+            status =
+                if (controller.testPhone()) {
+                    "Test notification posted."
+                } else {
+                    "Enable notifications in Android settings."
+                }
         })
         if (config.enabled) {
             R7aRule()

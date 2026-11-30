@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.SharedPreferences
 import java.time.Instant
 
-internal class W1ReminderStore(context: Context) {
+internal class W1ReminderStore(
+    context: Context,
+) {
     private val preferences: SharedPreferences = context.getSharedPreferences("w1_reminders", Context.MODE_PRIVATE)
 
     fun config(): W1ReminderConfig {
@@ -22,7 +24,8 @@ internal class W1ReminderStore(context: Context) {
     fun save(config: W1ReminderConfig) {
         require(config.valid())
         check(
-            preferences.edit()
+            preferences
+                .edit()
                 .putBoolean("enabled", config.enabled)
                 .putInt("minutes", config.minutes)
                 .putInt("start", config.startHour)

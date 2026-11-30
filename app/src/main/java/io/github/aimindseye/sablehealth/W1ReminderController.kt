@@ -41,7 +41,8 @@ internal class W1ReminderController(
     fun reconcile() {
         val current = store.config()
         val due = store.due()
-        if (current.enabled && phone.available() && due != null && due > clock()) {
+        val deliveryEnabled = current.enabled && phone.available()
+        if (deliveryEnabled && due != null && due > clock()) {
             schedule(due)
         } else {
             reset()

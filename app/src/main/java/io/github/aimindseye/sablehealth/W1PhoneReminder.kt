@@ -15,7 +15,9 @@ internal const val W1_NOTIFICATION = 71
 private const val OPEN_APP_REQUEST = 72
 private const val MOVED_REQUEST = 73
 
-internal class W1PhoneReminder(private val context: Context) {
+internal class W1PhoneReminder(
+    private val context: Context,
+) {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
     fun prepare() {
@@ -54,7 +56,8 @@ internal class W1PhoneReminder(private val context: Context) {
                 PendingIntent.FLAG_IMMUTABLE,
             )
         val notification =
-            Notification.Builder(context, W1_CHANNEL)
+            Notification
+                .Builder(context, W1_CHANNEL)
                 .setSmallIcon(R.drawable.ic_sable_steps)
                 .setContentTitle("Time to move")
                 .setContentText("Stand up or move if comfortable.")

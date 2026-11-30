@@ -7,7 +7,6 @@ import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -32,7 +31,11 @@ class W1ReminderControllerTest {
 
     @Before
     fun clear() {
-        context.getSharedPreferences("w1_reminders", Context.MODE_PRIVATE).edit().clear().commit()
+        context
+            .getSharedPreferences("w1_reminders", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
         manager.cancelAll()
     }
 
@@ -45,7 +48,7 @@ class W1ReminderControllerTest {
         controller.update(enabled)
         val due = store.due()
         assertEquals(now.plusSeconds(3600), due)
-        assertNotNull(alarms.nextScheduledAlarm)
+        assertEquals(1, alarms.scheduledAlarms.size)
         controller.reconcile()
         assertEquals(due, store.due())
         assertEquals(1, alarms.scheduledAlarms.size)
@@ -72,7 +75,8 @@ class W1ReminderControllerTest {
         controller.deliver(due)
         assertEquals(next, store.due())
         assertEquals(1, manager.activeNotifications.size)
-        assertEquals(W1_CHANNEL, manager.activeNotifications.single().notification.channelId)
+        val notification = manager.activeNotifications.single().notification
+        assertEquals(W1_CHANNEL, notification.channelId)
         assertTrue(manager.getNotificationChannel(W1_CHANNEL).shouldVibrate())
         controller.reset()
         assertEquals(0, manager.activeNotifications.size)

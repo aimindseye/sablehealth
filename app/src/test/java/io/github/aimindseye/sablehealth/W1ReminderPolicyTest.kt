@@ -13,7 +13,7 @@ class W1ReminderPolicyTest {
     private val day = W1ReminderConfig(enabled = true)
     private val zone = ZoneOffset.UTC
 
-    private fun at(time: String): Instant = Instant.parse("2026-11-29T${time}:00Z")
+    private fun at(time: String): Instant = Instant.parse("2026-11-29T$time:00Z")
 
     @Test
     fun scheduleRespectsActiveWindowAndDefaultsOff() {

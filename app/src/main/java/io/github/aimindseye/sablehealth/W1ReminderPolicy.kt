@@ -42,10 +42,17 @@ internal fun nextReminder(
 ): Instant? {
     if (!config.enabled || !config.valid()) return null
     val candidate = now.plus(Duration.ofMinutes(config.minutes.toLong())).atZone(zone)
-    if (config.active(candidate.hour)) return candidate.toInstant()
-    val date =
-        if (candidate.hour < config.startHour) candidate.toLocalDate() else candidate.toLocalDate().plusDays(1)
-    return date.atStartOfDay().plusHours(config.startHour.toLong()).atZone(zone).toInstant()
+    return if (config.active(candidate.hour)) {
+        candidate.toInstant()
+    } else {
+        val date =
+            if (candidate.hour < config.startHour) candidate.toLocalDate() else candidate.toLocalDate().plusDays(1)
+        date
+            .atStartOfDay()
+            .plusHours(config.startHour.toLong())
+            .atZone(zone)
+            .toInstant()
+    }
 }
 
 internal fun reminderDue(
@@ -54,7 +61,8 @@ internal fun reminderDue(
     now: Instant,
     zone: ZoneId,
 ): Boolean =
-    config.enabled && config.valid() &&
+    config.enabled &&
+        config.valid() &&
         now >= due &&
         now < due.plus(Duration.ofMinutes(config.minutes.toLong())) &&
         config.active(due.atZone(zone).hour) &&

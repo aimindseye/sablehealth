@@ -23,9 +23,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w574dp-h576dp")
@@ -36,7 +36,11 @@ class W1ReminderSettingsTest {
     @Test
     fun settingsControlsPersistAndDeliverOnlyWithConsent() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        context.getSharedPreferences("w1_reminders", Context.MODE_PRIVATE).edit().clear().commit()
+        context
+            .getSharedPreferences("w1_reminders", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
         shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val store = W1ReminderStore(context)
         compose.setContent {
@@ -53,10 +57,10 @@ class W1ReminderSettingsTest {
         compose.onNodeWithText("30 min").performClick()
         compose.runOnIdle { assertEquals(30, store.config().minutes) }
         compose.onNodeWithTag("r7-choice-Active from").performScrollTo().performClick()
-        compose.onNodeWithText("07:00").performClick()
+        compose.onNodeWithText("07:00").performScrollTo().assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(7, store.config().startHour) }
         compose.onNodeWithTag("r7-choice-Quiet from").performScrollTo().performClick()
-        compose.onNodeWithText("21:00").performClick()
+        compose.onNodeWithText("21:00").performScrollTo().assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(21, store.config().endHour) }
         compose.onNodeWithTag("r7a-row-Movement reminders").performScrollTo().performClick()
         compose.runOnIdle { assertTrue(store.config().enabled) }
