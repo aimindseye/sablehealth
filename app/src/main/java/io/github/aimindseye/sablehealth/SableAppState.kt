@@ -101,10 +101,6 @@ internal class SableAppState(
         preferences.edit().putString("appearance", value).apply()
     }
 
-    fun chooseDemo(value: Boolean) {
-        chooseDataMode(if (value) "demo" else "empty")
-    }
-
     fun chooseDataMode(value: String) {
         require(value in setOf("real", "demo", "empty"))
         liveHealth.clear()
@@ -123,18 +119,7 @@ internal class SableAppState(
         preferences.edit().putInt("refresh_minutes", refreshMinutes).apply()
     }
 
-    fun chooseSourceScope(writers: Set<String>) {
-        if (m3.select(writers)) sourcePlanChanged()
-    }
-
-    fun choosePreferredSource(
-        metric: LiveMetric,
-        writer: String?,
-    ) {
-        if (m3.prefer(metric, writer)) sourcePlanChanged()
-    }
-
-    private fun sourcePlanChanged() {
+    internal fun sourcePlanChanged() {
         liveHealth.clear(keepWriters = true)
         liveRefreshVersion++
     }
@@ -150,6 +135,21 @@ internal class SableAppState(
     }
 
     var setupAction: (SetupEntry) -> Unit = {}
+}
+
+internal fun SableAppState.chooseDemo(value: Boolean) {
+    chooseDataMode(if (value) "demo" else "empty")
+}
+
+internal fun SableAppState.chooseSourceScope(writers: Set<String>) {
+    if (m3.select(writers)) sourcePlanChanged()
+}
+
+internal fun SableAppState.choosePreferredSource(
+    metric: LiveMetric,
+    writer: String?,
+) {
+    if (m3.prefer(metric, writer)) sourcePlanChanged()
 }
 
 internal fun SableAppState.back() {

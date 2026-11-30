@@ -55,7 +55,10 @@ internal fun M3CoverageDialog(
 }
 
 @Composable
-private fun M3WriterCoverage(snapshot: LiveSnapshot, writer: String) {
+private fun M3WriterCoverage(
+    snapshot: LiveSnapshot,
+    writer: String,
+) {
     LiveMetric.entries.forEach { metric ->
         val series = snapshot.metrics[metric]
         val selected = series?.points.orEmpty().filter { writer in it.writers }
@@ -63,7 +66,8 @@ private fun M3WriterCoverage(snapshot: LiveSnapshot, writer: String) {
         val candidate = writer in series?.candidateWriters.orEmpty()
         val detail =
             when {
-                last != null -> last.observedAt?.let { localTime(it, snapshot.window.zone) } ?: "Daily total · ${last.day}"
+                last != null ->
+                    last.observedAt?.let { localTime(it, snapshot.window.zone) } ?: "Daily total · ${last.day}"
                 candidate -> "Candidate · no selected reading"
                 else -> "Not observed in current view"
             }

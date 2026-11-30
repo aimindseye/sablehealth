@@ -61,7 +61,7 @@ internal class LiveHealthReader(
         vitals()
         val sleeps = sleep()
         exerciseSessions()
-        val hours = if (plan.target == null) stepHours() else emptyList()
+        val hours = if (plan.target == null) readStepHours(access, window, scopedQueries) else emptyList()
         return LiveSnapshot(window, results.toMap(), sleeps, hours, observed.values.flatten().toSet())
     }
 
@@ -103,41 +103,24 @@ internal class LiveHealthReader(
         }
     }
 
-    private fun unavailable(type: KClass<out Record>): LiveStatus? {
-        val permission = HealthPermission.getReadPermission(type)
-        return when {
-            permission !in access.supported -> LiveStatus.UNSUPPORTED
-            permission !in access.granted -> LiveStatus.DENIED
-            else -> null
-        }
-    }
-
     private suspend fun series(
         metric: LiveMetric,
         type: KClass<out Record>,
         read: suspend () -> LiveSeries,
     ) {
         if (!plan.includes(metric)) return
-        val result = unavailable(type)?.let { LiveSeries(it) } ?: try {
-            withTimeoutOrNull(METRIC_TIMEOUT_MS) { read() } ?: LiveSeries(LiveStatus.ERROR)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: SecurityException) {
-            LiveSeries(LiveStatus.DENIED)
-        } catch (_: Exception) {
-            LiveSeries(LiveStatus.ERROR)
-        }
-        results[metric] = withEvidence(metric, result)
+        val result =
+            access.unavailable(type)?.let { LiveSeries(it) } ?: try {
+                withTimeoutOrNull(METRIC_TIMEOUT_MS) { read() } ?: LiveSeries(LiveStatus.ERROR)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: SecurityException) {
+                LiveSeries(LiveStatus.DENIED)
+            } catch (_: Exception) {
+                LiveSeries(LiveStatus.ERROR)
+            }
+        results[metric] = result.withSourceEvidence(metric, observed[metric].orEmpty(), plan)
     }
-
-    private fun withEvidence(
-        metric: LiveMetric,
-        result: LiveSeries,
-    ): LiveSeries =
-        result.copy(
-            candidateWriters = observed[metric].orEmpty() + result.points.flatMap { it.writers },
-            originFilter = plan.origins(metric),
-        )
 
     private suspend fun <T : Any> aggregate(
         metric: LiveMetric,
@@ -146,7 +129,7 @@ internal class LiveHealthReader(
         convert: (T) -> Double,
     ) {
         series(metric, type) { scopedQueries(metric).daily(key, window, convert) }
-        if (plan.target == null && plan.origins(metric).isEmpty() && unavailable(type) == null) {
+        if (plan.target == null && plan.origins(metric).isEmpty() && access.unavailable(type) == null) {
             discoverAggregateWriters(metric, type)
         }
     }
@@ -164,21 +147,8 @@ internal class LiveHealthReader(
                 emptySet()
             }
         observed.getOrPut(metric) { mutableSetOf() }.addAll(writers)
-        results[metric]?.let { results[metric] = withEvidence(metric, it) }
+        results[metric]?.let { results[metric] = it.withSourceEvidence(metric, observed[metric].orEmpty(), plan) }
     }
-
-    private suspend fun stepHours(): List<LiveHour> =
-        if (unavailable(StepsRecord::class) != null) {
-            emptyList()
-        } else {
-            try {
-                withTimeoutOrNull(METRIC_TIMEOUT_MS) { scopedQueries(LiveMetric.STEPS).stepHours(window) }.orEmpty()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                emptyList()
-            }
-        }
 
     private suspend fun <T : Record> samples(
         metric: LiveMetric,
@@ -193,7 +163,13 @@ internal class LiveHealthReader(
                     .forEach { (at, value) ->
                         val day = window.day(at)
                         val point =
-                            LivePoint(day, value, at, setOf(record.metadata.dataOrigin.packageName), deviceLabel(record))
+                            LivePoint(
+                                day,
+                                value,
+                                at,
+                                setOf(record.metadata.dataOrigin.packageName),
+                                deviceLabel(record),
+                            )
                         points[day] = LiveHealthPolicy.latestPerDay(listOfNotNull(points[day], point)).first()
                     }
             }
@@ -266,9 +242,49 @@ internal class LiveHealthReader(
     }
 }
 
+private fun ConnectStatus.unavailable(type: KClass<out Record>): LiveStatus? {
+    val permission = HealthPermission.getReadPermission(type)
+    return when {
+        permission !in supported -> LiveStatus.UNSUPPORTED
+        permission !in granted -> LiveStatus.DENIED
+        else -> null
+    }
+}
+
+private fun LiveSeries.withSourceEvidence(
+    metric: LiveMetric,
+    observed: Set<String>,
+    plan: M3ReadPlan,
+): LiveSeries =
+    copy(
+        candidateWriters = observed + points.flatMap { it.writers },
+        originFilter = plan.origins(metric),
+    )
+
+private suspend fun readStepHours(
+    access: ConnectStatus,
+    window: LiveWindow,
+    scopedQueries: (LiveMetric) -> LiveQueries,
+): List<LiveHour> =
+    if (access.unavailable(StepsRecord::class) != null) {
+        emptyList()
+    } else {
+        try {
+            withTimeoutOrNull(METRIC_TIMEOUT_MS) { scopedQueries(LiveMetric.STEPS).stepHours(window) }.orEmpty()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
 internal fun deviceLabel(record: Record): String? =
     record.metadata.device?.let { device ->
-        listOfNotNull(device.manufacturer, device.model).filter(String::isNotBlank).distinct().joinToString(" ").ifBlank { null }
+        listOfNotNull(device.manufacturer, device.model)
+            .filter(String::isNotBlank)
+            .distinct()
+            .joinToString(" ")
+            .ifBlank { null }
     }
 
 private suspend fun <T : Record> readPages(

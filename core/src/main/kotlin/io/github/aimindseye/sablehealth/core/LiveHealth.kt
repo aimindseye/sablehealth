@@ -116,8 +116,7 @@ object LiveHealthPolicy {
     fun validSession(
         session: LiveSleep,
         window: LiveWindow,
-    ): Boolean =
-        session.start < session.end && session.end <= window.now && window.day(session.end) >= window.firstDay
+    ): Boolean = session.start < session.end && session.end <= window.now && window.day(session.end) >= window.firstDay
 
     /** Latest observed value per local calendar day. No invented zeroes or interpolated gaps. */
     fun latestPerDay(points: List<LivePoint>): List<LivePoint> =

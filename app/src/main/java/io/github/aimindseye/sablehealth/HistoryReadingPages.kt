@@ -98,7 +98,11 @@ private fun ReadingRows(
     readings.chunked(columns).forEach { pair ->
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             pair.forEach { reading ->
-                val value = reading.point?.let { "${displayValue(metric, it)} · ${m3SourceLabel(it.writers, it.deviceLabel)}" } ?: "No record"
+                val value =
+                    reading.point?.let {
+                        val source = m3SourceLabel(it.writers, it.deviceLabel)
+                        "${displayValue(metric, it)} · $source"
+                    } ?: "No record"
                 FocusButton(
                     "${reading.day}\n$value",
                     { choose(reading) },

@@ -77,7 +77,8 @@ class M3UiTest {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     ComparisonForm(listOf(fitbit, ring), ConnectStatus("Available", "fixture", 0)) { plan, window ->
                         val source = plan.global.single()
-                        val point = LivePoint(window.today, if (source == fitbit) 72.0 else 97.0, window.now, setOf(source))
+                        val value = if (source == fitbit) 72.0 else 97.0
+                        val point = LivePoint(window.today, value, window.now, setOf(source))
                         val series = LiveSeries(LiveStatus.AVAILABLE, listOf(point))
                         LiveSnapshot(window, mapOf(requireNotNull(plan.target) to series), emptyList())
                     }
@@ -117,7 +118,9 @@ class M3UiTest {
         state.connect = access
         val window = LiveWindow(Instant.parse("2026-11-30T13:00:00Z"), ZoneOffset.UTC)
         runBlocking {
-            state.liveHealth.load(access) { LiveSnapshot(window, emptyMap(), emptyList(), writerPackages = setOf(fitbit, ring)) }
+            state.liveHealth.load(access) {
+                LiveSnapshot(window, emptyMap(), emptyList(), writerPackages = setOf(fitbit, ring))
+            }
         }
         return state
     }

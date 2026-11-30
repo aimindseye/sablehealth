@@ -58,19 +58,24 @@ internal class PlatformLiveQueries(
             "Aggregate origin outside selected scope"
         }
     }
+
     override suspend fun <T : Record> discoverWriters(
         type: KClass<T>,
         window: LiveWindow,
     ): Set<String> =
-        client.readRecords(
-            ReadRecordsRequest(
-                recordType = type,
-                timeRangeFilter = TimeRangeFilter.between(window.start, window.now),
-                ascendingOrder = false,
-                pageSize = M3_DISCOVERY_PAGE_SIZE,
-                dataOriginFilter = originFilter,
-            ),
-        ).records.map { it.metadata.dataOrigin.packageName }.filter(String::isNotBlank).toSet()
+        client
+            .readRecords(
+                ReadRecordsRequest(
+                    recordType = type,
+                    timeRangeFilter = TimeRangeFilter.between(window.start, window.now),
+                    ascendingOrder = false,
+                    pageSize = M3_DISCOVERY_PAGE_SIZE,
+                    dataOriginFilter = originFilter,
+                ),
+            ).records
+            .map { it.metadata.dataOrigin.packageName }
+            .filter(String::isNotBlank)
+            .toSet()
 
     override suspend fun <T : Record> readPage(request: ReadRecordsRequest<T>): LiveRecordPage<T> {
         val response = client.readRecords(request)

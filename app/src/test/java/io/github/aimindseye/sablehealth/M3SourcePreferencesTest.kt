@@ -20,7 +20,13 @@ class M3SourcePreferencesTest {
     fun mappingScopePreferenceRestoreAndRemovalAreIndependent() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefs = context.getSharedPreferences("m3-prefs", Context.MODE_PRIVATE)
-        prefs.edit().clear().putString("appearance", "dark").putString("m3.mapping.bad", "invalid").commit()
+        prefs
+            .edit()
+            .clear()
+            .putString("appearance", "dark")
+            .putString("m3.mapping.bad", "invalid")
+            .putInt("m3.mapping.invalid-type", 1)
+            .commit()
         val state = M3SourcePreferences(prefs)
         check(state.scopeLabel() == "All sources")
         check(state.mappings.isEmpty())
@@ -32,6 +38,7 @@ class M3SourcePreferencesTest {
         check(state.select(setOf("writer.b")))
         check(!state.select(setOf("writer.b")))
         check(state.scopeLabel() == "Fitbit Air")
+        check(prefs.getStringSet("m3.scope", emptySet()) == setOf("writer.b"))
         val restored = M3SourcePreferences(prefs)
         check(restored.mappings == state.mappings)
         check(restored.preferred == state.preferred)

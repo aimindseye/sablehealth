@@ -10,8 +10,7 @@ data class M3ReadPlan(
         require(global.none(String::isBlank) && preferred.values.none(String::isBlank))
     }
 
-    fun origins(metric: LiveMetric): Set<String> =
-        global.ifEmpty { preferred[metric]?.let(::setOf).orEmpty() }
+    fun origins(metric: LiveMetric): Set<String> = global.ifEmpty { preferred[metric]?.let(::setOf).orEmpty() }
 
     fun includes(metric: LiveMetric): Boolean = target == null || target == metric
 }
@@ -50,7 +49,9 @@ object M3SourcePolicy {
         actual: Set<String>,
     ): Boolean = expected.isEmpty() || (actual.isNotEmpty() && expected.containsAll(actual))
 
-    fun observed(snapshot: LiveSnapshot): Set<String> =
-        (snapshot.writerPackages + snapshot.metrics.values.flatMap { series -> series.points.flatMap { it.writers } } +
-            snapshot.sleeps.map { it.writer }).filter(String::isNotBlank).toSet()
+    fun observed(snapshot: LiveSnapshot): Set<String> {
+        val metricWriters = snapshot.metrics.values.flatMap { series -> series.points.flatMap { it.writers } }
+        val writers = snapshot.writerPackages + metricWriters + snapshot.sleeps.map { it.writer }
+        return writers.filter(String::isNotBlank).toSet()
+    }
 }

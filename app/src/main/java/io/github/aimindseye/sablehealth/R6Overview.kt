@@ -197,7 +197,12 @@ private fun OverviewReading(
         val values = history.dropLast(1).mapNotNull { it?.value }
         val mean = if (values.isEmpty()) "—" else "${formatNumber(values.average())} ${metric.unit}".trim()
         Text(mean, style = readingStyle)
-        val writers = history.dropLast(1).filterNotNull().flatMap { it.writers }.toSet()
+        val writers =
+            history
+                .dropLast(1)
+                .filterNotNull()
+                .flatMap { it.writers }
+                .toSet()
         val detail = if (values.isEmpty()) "Mean · excl. today" else "Mean · excl. today · ${m3SourceLabel(writers)}"
         Text(detail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

@@ -12,8 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.aimindseye.sablehealth.core.LiveMetric
 import io.github.aimindseye.sablehealth.core.LivePoint
-import io.github.aimindseye.sablehealth.core.LiveSnapshot
 import io.github.aimindseye.sablehealth.core.LiveSeries
+import io.github.aimindseye.sablehealth.core.LiveSnapshot
 import io.github.aimindseye.sablehealth.core.LiveStatus
 import java.time.ZoneId
 
@@ -22,10 +22,9 @@ private const val METHOD_COVERAGE_WIDTH = 160
 @Composable
 internal fun M2HistoryEvidence(
     metric: LiveMetric,
-    status: LiveStatus?,
+    series: LiveSeries?,
     points: List<LivePoint?>,
     zone: ZoneId,
-    series: LiveSeries? = null,
     summary: (@Composable () -> Unit)? = null,
 ) {
     var expanded by remember(metric) { mutableStateOf(false) }
@@ -33,7 +32,7 @@ internal fun M2HistoryEvidence(
         summary?.invoke()
         R7aRow("Method and sources", action = { expanded = !expanded })
     }
-    if (expanded) HistoryEvidenceBody(metric, status, points, zone, series)
+    if (expanded) HistoryEvidenceBody(metric, series?.status, points, zone, series)
 }
 
 @Composable

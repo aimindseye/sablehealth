@@ -42,7 +42,8 @@ class M3FilteredReaderTest {
                     OxygenSaturationRecord::class,
                     TimeRangeFilter.between(window.start, window.now),
                 )
-            val writer = queries.readPage(request).records.single().metadata.dataOrigin.packageName
+            val observed = queries.readPage(request).records.single()
+            val writer = observed.metadata.dataOrigin.packageName
             check(writer.isNotBlank())
             check(queries.discoverWriters(OxygenSaturationRecord::class, window) == setOf(writer))
             val permission = HealthPermission.getReadPermission(OxygenSaturationRecord::class)
@@ -61,8 +62,9 @@ class M3FilteredReaderTest {
                     window,
                     plan.copy(global = setOf("missing.writer")),
                 ).load()
-            check(missing.metrics.getValue(LiveMetric.SPO2).status == LiveStatus.NO_RECORDS)
-            check(missing.metrics.getValue(LiveMetric.SPO2).points.isEmpty())
+            val missingSeries = missing.metrics.getValue(LiveMetric.SPO2)
+            check(missingSeries.status == LiveStatus.NO_RECORDS)
+            check(missingSeries.points.isEmpty())
             check(missing.sleeps.isEmpty())
             check(deviceLabel(record) == null)
             check(queries.discoverWriters(StepsRecord::class, window).isEmpty())

@@ -71,10 +71,15 @@ internal fun M3ScopeDialog(
         })
         state.m3.mappings.entries.groupBy({ it.value }, { it.key }).toSortedMap().forEach { (name, members) ->
             val scope = members.toSet()
-            R7aRow(name, detail = "User mapped · ${scope.size} writer apps", chosen = scope == state.m3.selected, action = {
-                state.chooseSourceScope(scope)
-                close()
-            })
+            R7aRow(
+                name,
+                detail = "User mapped · ${scope.size} writer apps",
+                chosen = scope == state.m3.selected,
+                action = {
+                    state.chooseSourceScope(scope)
+                    close()
+                },
+            )
         }
         writers.forEach { writer ->
             val scope = setOf(writer)

@@ -24,8 +24,8 @@ import androidx.compose.ui.unit.dp
 import io.github.aimindseye.sablehealth.core.ChartPolicy
 import io.github.aimindseye.sablehealth.core.LiveMetric
 import io.github.aimindseye.sablehealth.core.LivePoint
-import io.github.aimindseye.sablehealth.core.LiveSnapshot
 import io.github.aimindseye.sablehealth.core.LiveSeries
+import io.github.aimindseye.sablehealth.core.LiveSnapshot
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -164,7 +164,7 @@ private fun HistoryPanelEvidence(
     inlineMethods: Boolean,
 ) {
     if (!inlineMethods) {
-        M2HistoryEvidence(metric, series?.status, points, zone, series) {
+        M2HistoryEvidence(metric, series, points, zone) {
             HistorySummary(points, points.size, metric, compact = false)
         }
     } else {

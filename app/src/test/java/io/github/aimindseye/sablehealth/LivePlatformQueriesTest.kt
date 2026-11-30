@@ -162,26 +162,46 @@ class LivePlatformQueriesTest {
     fun filteredAggregatesAndHourlyBucketsUseExactOrigin() =
         runBlocking {
             val fake = FakeHealthConnectClient()
-            fake.overrides.aggregate = buildStub {
-                defaultHandler = { request ->
-                    check(request.dataOriginFilter == setOf(writer))
-                    aggregate(200)
+            val dailyRange = TimeRangeFilter.between(window.todayStart, window.now)
+            val historyRange = TimeRangeFilter.between(window.firstDay.atStartOfDay(), window.today.atStartOfDay())
+            fake.overrides.aggregate =
+                buildStub {
+                    defaultHandler = { request ->
+                        assertEquals(
+                            AggregateRequest(setOf(key), dailyRange, dataOriginFilter = setOf(writer)),
+                            request,
+                        )
+                        check(request != AggregateRequest(setOf(key), dailyRange))
+                        aggregate(200)
+                    }
                 }
-            }
-            fake.overrides.aggregateGroupByPeriod = buildStub {
-                defaultHandler = { request ->
-                    check(request.dataOriginFilter == setOf(writer))
-                    listOf(period(window.firstDay.atStartOfDay(), 100))
+            fake.overrides.aggregateGroupByPeriod =
+                buildStub {
+                    defaultHandler = { request ->
+                        assertEquals(
+                            AggregateGroupByPeriodRequest(setOf(key), historyRange, Period.ofDays(1), setOf(writer)),
+                            request,
+                        )
+                        check(request != AggregateGroupByPeriodRequest(setOf(key), historyRange, Period.ofDays(1)))
+                        listOf(period(window.firstDay.atStartOfDay(), 100))
+                    }
                 }
-            }
-            fake.overrides.aggregateGroupByDuration = buildStub {
-                defaultHandler = { request ->
-                    check(request.dataOriginFilter == setOf(writer))
-                    listOf(hour(window.todayStart, 20))
+            fake.overrides.aggregateGroupByDuration =
+                buildStub {
+                    defaultHandler = { request ->
+                        assertEquals(
+                            AggregateGroupByDurationRequest(setOf(key), dailyRange, Duration.ofHours(1), setOf(writer)),
+                            request,
+                        )
+                        check(request != AggregateGroupByDurationRequest(setOf(key), dailyRange, Duration.ofHours(1)))
+                        listOf(hour(window.todayStart, 20))
+                    }
                 }
-            }
             val filtered = PlatformLiveQueries(fake, setOf(writer.packageName))
-            check(filtered.daily(key, window, Long::toDouble).on(window.today)?.value == 200.0)
+            val series = filtered.daily(key, window, Long::toDouble)
+            check(series.on(window.today)?.value == 200.0)
+            check(series.on(window.firstDay)?.value == 100.0)
+            check(series.points.all { it.writers == setOf(writer.packageName) })
             check(filtered.stepHours(window).single().count == 20L)
             fake.overrides.aggregate = stub { aggregate(200) }
             fake.overrides.aggregateGroupByPeriod = stub { listOf(period(window.firstDay.atStartOfDay(), 100)) }

@@ -35,7 +35,8 @@ internal suspend fun compareSources(
             val snapshot = read(M3ReadPlan(global = setOf(writer), target = request.metric), request.window)
             val series = snapshot.metrics[request.metric]
             val point = series?.on(request.window.today)
-            if (snapshot.window != request.window || (point != null && !M3SourcePolicy.accepts(setOf(writer), point.writers))) {
+            val wrongWriter = point != null && !M3SourcePolicy.accepts(setOf(writer), point.writers)
+            if (snapshot.window != request.window || wrongWriter) {
                 M3ComparisonRow(writer, null, LiveStatus.ERROR)
             } else {
                 M3ComparisonRow(writer, point, series?.status ?: LiveStatus.ERROR)

@@ -44,8 +44,10 @@ internal fun R7SleepWidgetReading(
                 MaterialTheme.typography.headlineSmall
             },
     )
+    val source = m3SourceLabel(setOf(sleep.writer), sleep.deviceLabel)
+    val durationLabel = if (recorded) "recorded asleep" else "session time"
     Text(
-        "${m3SourceLabel(setOf(sleep.writer), sleep.deviceLabel)} · Latest session · ${if (recorded) "recorded asleep" else "session time"}",
+        "$source · Latest session · $durationLabel",
         style = MaterialTheme.typography.labelSmall,
     )
 }
