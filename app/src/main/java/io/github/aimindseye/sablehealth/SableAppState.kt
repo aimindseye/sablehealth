@@ -141,7 +141,9 @@ internal fun SableAppState.back() {
     }
     page =
         when (page) {
-            Page.WIDGETS, Page.PHONE_INPUT, Page.SETTINGS_PRIVACY, Page.SETTINGS_SETUP, Page.MOVEMENT_REMINDERS -> Page.SETTINGS
+            Page.WIDGETS, Page.PHONE_INPUT, Page.SETTINGS_PRIVACY, Page.SETTINGS_SETUP,
+            Page.MOVEMENT_REMINDERS,
+            -> Page.SETTINGS
             Page.HELP -> Page.PHONE_INPUT
             Page.SOURCE_DETAIL, Page.SOURCE_COMPANION, Page.SOURCE_DIAGNOSTICS -> Page.SOURCES
             Page.SOURCE_PRIVACY, Page.SLEEP_DIAGNOSTICS -> Page.SOURCE_DIAGNOSTICS

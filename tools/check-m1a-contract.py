@@ -31,10 +31,16 @@ expected = {
         "READ_TOTAL_CALORIES_BURNED",
     )
 }
+expected.update({"android.permission.POST_NOTIFICATIONS", "android.permission.VIBRATE", "android.permission.RECEIVE_BOOT_COMPLETED"})
 assert permissions == expected, f"Unexpected permissions: {permissions.symmetric_difference(expected)}"
 assert all("WRITE_" not in permission for permission in permissions)
 application = tree.getroot().find("application")
 assert application is not None
+android = "{http://schemas.android.com/apk/res/android}"
+receivers = application.findall("receiver")
+assert len(receivers) == 1
+assert receivers[0].get(android + "name") == ".W1ReminderReceiver"
+assert receivers[0].get(android + "exported") == "false"
 assert any(element.tag == "activity-alias" for element in application)
 rationale = (APP / "M1PermissionRationaleActivity.kt").read_text()
 assert "Health Connect privacy" in rationale and "revoked" in rationale

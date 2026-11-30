@@ -4,9 +4,13 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 
-internal val reminderIntervals = listOf(30, 45, 60, 90, 120)
-internal const val HOURS_PER_DAY = 24
+private const val SHORT_INTERVAL = 30
+private const val MEDIUM_INTERVAL = 45
 private const val DEFAULT_INTERVAL = 60
+private const val LONG_INTERVAL = 90
+private const val MAX_INTERVAL = 120
+internal val reminderIntervals = listOf(SHORT_INTERVAL, MEDIUM_INTERVAL, DEFAULT_INTERVAL, LONG_INTERVAL, MAX_INTERVAL)
+internal const val HOURS_PER_DAY = 24
 private const val DEFAULT_START = 8
 private const val DEFAULT_END = 20
 
@@ -39,7 +43,8 @@ internal fun nextReminder(
     if (!config.enabled || !config.valid()) return null
     val candidate = now.plus(Duration.ofMinutes(config.minutes.toLong())).atZone(zone)
     if (config.active(candidate.hour)) return candidate.toInstant()
-    val date = if (candidate.hour < config.startHour) candidate.toLocalDate() else candidate.toLocalDate().plusDays(1)
+    val date =
+        if (candidate.hour < config.startHour) candidate.toLocalDate() else candidate.toLocalDate().plusDays(1)
     return date.atStartOfDay().plusHours(config.startHour.toLong()).atZone(zone).toInstant()
 }
 

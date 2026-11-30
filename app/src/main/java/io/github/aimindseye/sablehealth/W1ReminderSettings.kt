@@ -30,7 +30,9 @@ internal fun W1ReminderSettings() {
         when {
             config.enabled -> save(config.copy(enabled = false))
             controller.available() -> save(config.copy(enabled = true))
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
+                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
             else -> {
                 status = "Enable notifications in Android settings."
             }
