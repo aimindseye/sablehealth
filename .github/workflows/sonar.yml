@@ -101,7 +101,7 @@ jobs:
               "tools/check_mobsf_findings.py", "tools/check-m1a-contract.py",
               "tools/check-r5-contract.py", "tools/check-structure.py",
               "tools/quality_preflight.py", "tools/verify-release-apk.py",
-              "tools/check_new_code_coverage.py",
+              "tools/check_new_code_coverage.py", "tools/titan2_screenshot.py",
           }
           for name in sorted(required):
               matches = [item for item in files if item.get("filename") == name]

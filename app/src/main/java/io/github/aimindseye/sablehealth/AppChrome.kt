@@ -43,9 +43,24 @@ import io.github.aimindseye.sablehealth.core.DeviceProfile
 internal fun HealthAppContent(
     state: SableAppState,
     profile: DeviceProfile,
+    foreground: Boolean = true,
 ) {
-    val dashboardOnQ25 =
-        profile == DeviceProfile.Q25 && state.page == Page.MAIN && state.section == Section.DASHBOARD
+    CompositionLocalProvider(
+        LocalM3Mappings provides state.m3.mappings,
+        LocalM3Foreground provides foreground,
+    ) {
+        HealthAppBody(state, profile)
+    }
+}
+
+@Composable
+private fun HealthAppBody(
+    state: SableAppState,
+    profile: DeviceProfile,
+) {
+    var showSources by remember { mutableStateOf(false) }
+    val dashboardOnQ25 = profile == DeviceProfile.Q25 && state.section == Section.DASHBOARD
+    val mainLive = state.live && state.page == Page.MAIN
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         if (state.page != Page.MAIN) {
             R7aSubscreen(state, profile)
@@ -67,16 +82,18 @@ internal fun HealthAppContent(
                     onBack = if (state.page == Page.MAIN) null else state::back,
                     onSources = { state.page = Page.SOURCES },
                     onSettings = { state.page = Page.SETTINGS },
-                    onRefresh = if (state.live && state.page == Page.MAIN) state::refreshLive else null,
+                    onRefresh = if (mainLive) state::refreshLive else null,
                     iconChrome = state.live,
+                    onSourceFilter = if (state.live) ({ showSources = true }) else null,
                 ),
         )
         Box(Modifier.weight(1f)) {
             RefreshableHealthPage(state, profile)
         }
-        if (state.page == Page.MAIN) {
-            BottomTabs(state.section, profile == DeviceProfile.Q25, state.live) { state.section = it }
-        }
+        BottomTabs(state.section, profile == DeviceProfile.Q25, state.live) { state.section = it }
+    }
+    if (showSources && mainLive && LocalM3Foreground.current) {
+        M3ScopeDialog(state) { showSources = false }
     }
 }
 
@@ -105,12 +122,14 @@ private fun healthSubtitle(
 
 private fun liveHeaderStatus(state: SableAppState): String {
     val window = state.liveHealth.snapshot?.window
-    return when {
-        state.liveHealth.loading -> "Real data · Refreshing"
-        state.liveHealth.failed -> "Refresh failed · Prior data if available"
-        window != null -> "Real data · Checked ${localTime(window.now, window.zone)}"
-        else -> "Real data · Not loaded"
-    }
+    val status =
+        when {
+            state.liveHealth.loading -> "Refreshing"
+            state.liveHealth.failed -> "Refresh failed"
+            window != null -> "Checked ${localTime(window.now, window.zone)}"
+            else -> "Not loaded"
+        }
+    return "${state.m3.scopeLabel()} ▾ · $status"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -188,12 +207,15 @@ private fun HealthPage(
     }
 }
 
+private const val Q25_HEADER_ACTION_WIDTH_DP = 76
+
 internal data class HeaderActions(
     val onBack: (() -> Unit)?,
     val onSources: () -> Unit,
     val onSettings: () -> Unit,
     val onRefresh: (() -> Unit)? = null,
     val iconChrome: Boolean = false,
+    val onSourceFilter: (() -> Unit)? = null,
 )
 
 @Composable
@@ -203,8 +225,6 @@ internal fun HealthHeader(
     compactQ25: Boolean,
     actions: HeaderActions,
 ) {
-    val titleStyle = if (compactQ25) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge
-    val subtitleStyle = if (compactQ25) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall
     Column(
         Modifier.fillMaxWidth().padding(
             horizontal = 10.dp,
@@ -224,19 +244,7 @@ internal fun HealthHeader(
                 }
             }
             Column(Modifier.weight(1f)) {
-                Text(
-                    title,
-                    style = titleStyle,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    subtitle,
-                    style = subtitleStyle,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                HeaderBrand(title, subtitle, compactQ25, actions.onSourceFilter, Modifier.fillMaxWidth())
             }
             if (actions.iconChrome) {
                 actions.onRefresh?.let { R6IconButton("Refresh", R.drawable.ic_r6_refresh, it) }
@@ -264,40 +272,6 @@ internal fun HealthHeader(
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
-@Composable
-internal fun FocusButton(
-    label: String,
-    onClick: () -> Unit,
-    selected: Boolean = false,
-    modifier: Modifier = Modifier,
-) {
-    var focused by remember { mutableStateOf(false) }
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        modifier =
-            modifier
-                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                .onFocusChanged { focused = it.isFocused }
-                .then(r7FocusOutline(focused, colors.primary, MaterialTheme.shapes.small))
-                .clickable(onClick = onClick)
-                .focusable(),
-        color = if (selected) colors.surfaceVariant else colors.surface,
-        shape = MaterialTheme.shapes.small,
-    ) {
-        Box(
-            Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelLarge,
-                color = if (selected) colors.primary else colors.onSurface,
-            )
-        }
-    }
-}
-
-private const val Q25_HEADER_ACTION_WIDTH_DP = 76
 private const val Q25_TOUCH_HEIGHT_DP = 48
 private const val Q25_VISUAL_HEIGHT_DP = 36
 private const val Q25_CHROME_TEXT_SP = 12

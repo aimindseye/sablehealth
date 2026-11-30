@@ -337,7 +337,7 @@ class LiveGraphViewportTest {
         val series = LiveSeries(LiveStatus.PARTIAL, listOf(observed))
         compose.runOnIdle { load(state, LiveSnapshot(window, mapOf(LiveMetric.HRV to series), emptyList())) }
         hrv.assert(hasText("28", substring = true))
-        hrv.assert(hasText("${window.today} · partial"))
+        hrv.assert(hasText("fixture.writer · ${window.today} · partial"))
         hrv.performClick()
         compose.onNodeWithTag("r7a-row-Method and sources").performClick()
         compose

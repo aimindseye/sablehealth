@@ -60,19 +60,24 @@ internal fun MetricOverview(
         }
     val expanded = d1ExpandedSquare()
     var pageIndex by rememberSaveable(state.section) { mutableIntStateOf(0) }
+    var showMethods by remember(state.section) { mutableStateOf(false) }
     BoxWithConstraints {
         val twoColumns = maxWidth >= TWO_COLUMN_WIDTH.dp && configuration.fontScale <= MAX_COMPACT_FONT
         val pages = metricPages(metrics, twoColumns, expanded, windowHeight)
         val current = pageIndex.coerceIn(pages.indices)
         val layout = MetricOverviewLayout(calendar, overviewRowHeight(expanded && twoColumns, state.section))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            R6ModeHeading(state, period = {
-                if (pages.size > 1) {
-                    MetricPageNavigation(current, pages.size) { pageIndex = it }
-                } else {
-                    PeriodChoice(days) { state.r6.choosePeriod(state.section, it) }
-                }
-            })
+            R6ModeHeading(
+                state,
+                period = {
+                    if (pages.size > 1) {
+                        MetricPageNavigation(current, pages.size) { pageIndex = it }
+                    } else {
+                        PeriodChoice(days) { state.r6.choosePeriod(state.section, it) }
+                    }
+                },
+                methods = { showMethods = true },
+            )
             pages[current].chunked(if (twoColumns) 2 else 1).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     pair.forEach { metric ->
@@ -85,6 +90,9 @@ internal fun MetricOverview(
             }
             if (state.section == Section.MOVE && current == pages.lastIndex) M2HeartRateCalculator()
         }
+    }
+    if (showMethods && LocalM3Foreground.current) {
+        M31MetricMethodsDialog(state, snapshot, metrics) { showMethods = false }
     }
 }
 
@@ -191,12 +199,20 @@ private fun OverviewReading(
                 series?.status == LiveStatus.PARTIAL -> "${point.day} · partial"
                 else -> point.observedAt?.let { localTime(it, snapshot.window.zone) } ?: point.day.toString()
             }
-        Text(detail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val sourceDetail = if (point == null) detail else "${m3SourceLabel(point.writers, point.deviceLabel)} · $detail"
+        Text(sourceDetail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     } else {
         val values = history.dropLast(1).mapNotNull { it?.value }
         val mean = if (values.isEmpty()) "—" else "${formatNumber(values.average())} ${metric.unit}".trim()
         Text(mean, style = readingStyle)
-        Text("Mean · excl. today", style = MaterialTheme.typography.labelSmall)
+        val writers =
+            history
+                .dropLast(1)
+                .filterNotNull()
+                .flatMap { it.writers }
+                .toSet()
+        val detail = if (values.isEmpty()) "Mean · excl. today" else "Mean · excl. today · ${m3SourceLabel(writers)}"
+        Text(detail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

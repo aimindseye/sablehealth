@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +49,9 @@ internal fun LiveSleepPage(
             .sortedDescending()
     var dayName by rememberSaveable { mutableStateOf("") }
     val day = days.firstOrNull { it.toString() == dayName } ?: days.firstOrNull()
+    val sessions = snapshot.sleeps.filter { snapshot.window.day(it.end) == day }
+    val selection = rememberSaveable(day) { mutableIntStateOf(0) }
+    var showMethods by rememberSaveable { mutableStateOf(false) }
     val graph = state.modeFor(Section.SLEEP) == ViewMode.GRAPHS
     var details by rememberSaveable(dayName) { mutableStateOf(false) }
     val stacked = graph && state.r6.sleepGraph == "Stacked"
@@ -55,33 +59,50 @@ internal fun LiveSleepPage(
     var historyExpanded by rememberSaveable { mutableStateOf(false) }
     R6ModeHeading(
         state,
-        titleContent = {
-            if (day != null) {
-                val label = day.format(DateTimeFormatter.ofPattern("MMM d"))
-                R6Choice("Sleep date", label, days.map(LocalDate::toString), { dayName = it })
-            } else {
-                Text("Sleep", style = MaterialTheme.typography.titleLarge)
-            }
-        },
+        titleContent = { SleepDateChoice(day, days) { dayName = it } },
         period = {
             if (graph && day != null) {
                 SleepGraphControls(state.r6, details) { details = !details }
             }
         },
+        methods = { showMethods = true },
     )
     if (day == null) {
-        R6EmptyCard(state, "No sleep sessions yet", "If Health Connect has no sessions, check Google Health export.")
+        R6EmptyCard(
+            state,
+            "No sleep sessions yet",
+            "If Health Connect has no sessions for the selected source, check the companion export and permissions.",
+        )
         R7aGroup("") { SleepHistoryAction(historyExpanded) { historyExpanded = !historyExpanded } }
     } else if (stacked) {
         StackedSleepHistory(state, snapshot)
     } else {
-        SelectedSleepSession(state, snapshot, day, !showDetails) {
-            SleepHistoryAction(historyExpanded) { historyExpanded = !historyExpanded }
+        SelectedSleepSession(sessions, selection) { session ->
+            SleepSessionCard(session, snapshot.window.zone, !showDetails, state.r6) {
+                SleepHistoryAction(historyExpanded) { historyExpanded = !historyExpanded }
+            }
         }
     }
     val historyAvailable = day == null || (showDetails && !stacked)
     if (historyExpanded && historyAvailable) {
         HistoryPanel(state, snapshot, listOf(LiveMetric.SLEEP_DURATION), LiveMetric.SLEEP_DURATION)
+    }
+    if (showMethods && LocalM3Foreground.current) {
+        M31SleepMethodsDialog(state, snapshot, sessions, selection) { showMethods = false }
+    }
+}
+
+@Composable
+private fun SleepDateChoice(
+    day: LocalDate?,
+    days: List<LocalDate>,
+    choose: (String) -> Unit,
+) {
+    if (day != null) {
+        val label = day.format(DateTimeFormatter.ofPattern("MMM d"))
+        R6Choice("Sleep date", label, days.map(LocalDate::toString), choose)
+    } else {
+        Text("Sleep", style = MaterialTheme.typography.titleLarge)
     }
 }
 
@@ -95,7 +116,7 @@ private fun StackedSleepHistory(
     R6SleepHistoryBars(snapshot, period)
     val series = snapshot.metrics[LiveMetric.SLEEP_DURATION]
     val points = calendar(snapshot, period).map { series?.on(it) }
-    M2HistoryEvidence(LiveMetric.SLEEP_DURATION, series?.status, points, snapshot.window.zone)
+    M2HistoryEvidence(LiveMetric.SLEEP_DURATION, series, points, snapshot.window.zone)
 }
 
 @Composable
@@ -104,7 +125,12 @@ private fun SleepGraphControls(
     details: Boolean,
     toggle: () -> Unit,
 ) {
-    SleepGraphChoice(preferences)
+    R6Choice(
+        "Sleep graph type",
+        preferences.sleepGraph,
+        listOf("Timeline", "Donut", "Stacked"),
+        preferences::chooseSleepGraph,
+    )
     if (preferences.sleepGraph != "Stacked") {
         R6IconButton(
             "Sleep details",
@@ -117,20 +143,12 @@ private fun SleepGraphControls(
 
 @Composable
 private fun SelectedSleepSession(
-    state: SableAppState,
-    snapshot: LiveSnapshot,
-    day: LocalDate,
-    graph: Boolean,
-    historyAction: @Composable () -> Unit,
+    sessions: List<LiveSleep>,
+    selection: MutableIntState,
+    content: @Composable (LiveSleep) -> Unit,
 ) {
-    val sessions = snapshot.sleeps.filter { snapshot.window.day(it.end) == day }
-    var index by rememberSaveable(day) { mutableIntStateOf(0) }
-    val selected = index.coerceIn(sessions.indices)
-    if (sessions.size > 1) {
-        val options = sessions.indices.map { "Session ${it + 1}" }
-        R6Choice("Sleep session", options[selected], options, { index = options.indexOf(it) })
-    }
-    SleepSessionCard(sessions[selected], snapshot.window.zone, graph, state.r6, historyAction)
+    val session = m31SleepSessionChoice(sessions, selection) ?: return
+    content(session)
 }
 
 @Composable
@@ -139,16 +157,6 @@ private fun SleepHistoryAction(
     toggle: () -> Unit,
 ) {
     R7aRow("Sleep history", if (expanded) "Hide" else "Open", action = toggle)
-}
-
-@Composable
-private fun SleepGraphChoice(preferences: R6Preferences) {
-    R6Choice(
-        "Sleep graph type",
-        preferences.sleepGraph,
-        listOf("Timeline", "Donut", "Stacked"),
-        preferences::chooseSleepGraph,
-    )
 }
 
 @Composable
@@ -188,7 +196,7 @@ private fun SleepSessionCard(
                     },
             )
             Text(
-                sleepRange(session, zone),
+                "${m3SourceLabel(setOf(session.writer), session.deviceLabel)} · ${sleepRange(session, zone)}",
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelSmall,
                 textAlign = TextAlign.End,

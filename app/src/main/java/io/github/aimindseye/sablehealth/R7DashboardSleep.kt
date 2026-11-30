@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.aimindseye.sablehealth.core.LiveMetric
 import io.github.aimindseye.sablehealth.core.LiveSleep
@@ -44,9 +45,13 @@ internal fun R7SleepWidgetReading(
                 MaterialTheme.typography.headlineSmall
             },
     )
+    val source = m3SourceLabel(setOf(sleep.writer), sleep.deviceLabel)
+    val durationLabel = if (recorded) "recorded asleep" else "session time"
     Text(
-        if (recorded) "Latest session · recorded asleep" else "Latest session · session time",
+        "$source · Latest session · $durationLabel",
         style = MaterialTheme.typography.labelSmall,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 

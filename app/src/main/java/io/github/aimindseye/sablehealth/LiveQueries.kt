@@ -4,6 +4,7 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.aggregate.AggregateMetric
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.request.AggregateGroupByDurationRequest
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.AggregateRequest
@@ -15,9 +16,13 @@ import io.github.aimindseye.sablehealth.core.LivePoint
 import io.github.aimindseye.sablehealth.core.LiveSeries
 import io.github.aimindseye.sablehealth.core.LiveStatus
 import io.github.aimindseye.sablehealth.core.LiveWindow
+import io.github.aimindseye.sablehealth.core.M3SourcePolicy
 import kotlinx.coroutines.CancellationException
 import java.time.Duration
 import java.time.Period
+import kotlin.reflect.KClass
+
+private const val M3_DISCOVERY_PAGE_SIZE = 100
 
 internal data class LiveRecordPage<T : Record>(
     val records: List<T>,
@@ -35,11 +40,43 @@ internal interface LiveQueries {
     ): LiveSeries
 
     suspend fun stepHours(window: LiveWindow): List<LiveHour>
+
+    suspend fun <T : Record> discoverWriters(
+        type: KClass<T>,
+        window: LiveWindow,
+    ): Set<String> = emptySet()
 }
 
 internal class PlatformLiveQueries(
     private val client: HealthConnectClient,
+    private val origins: Set<String> = emptySet(),
 ) : LiveQueries {
+    private val originFilter = origins.map(::DataOrigin).toSet()
+
+    private fun verifyOrigins(actual: Set<DataOrigin>) {
+        check(M3SourcePolicy.accepts(origins, actual.map { it.packageName }.toSet())) {
+            "Aggregate origin outside selected scope"
+        }
+    }
+
+    override suspend fun <T : Record> discoverWriters(
+        type: KClass<T>,
+        window: LiveWindow,
+    ): Set<String> =
+        client
+            .readRecords(
+                ReadRecordsRequest(
+                    recordType = type,
+                    timeRangeFilter = TimeRangeFilter.between(window.start, window.now),
+                    ascendingOrder = false,
+                    pageSize = M3_DISCOVERY_PAGE_SIZE,
+                    dataOriginFilter = originFilter,
+                ),
+            ).records
+            .map { it.metadata.dataOrigin.packageName }
+            .filter(String::isNotBlank)
+            .toSet()
+
     override suspend fun <T : Record> readPage(request: ReadRecordsRequest<T>): LiveRecordPage<T> {
         val response = client.readRecords(request)
         return LiveRecordPage(response.records, response.pageToken)
@@ -66,10 +103,15 @@ internal class PlatformLiveQueries(
         if (window.todayStart >= window.now) return emptyList()
         val result =
             client.aggregate(
-                AggregateRequest(setOf(key), TimeRangeFilter.between(window.todayStart, window.now)),
+                AggregateRequest(
+                    setOf(key),
+                    TimeRangeFilter.between(window.todayStart, window.now),
+                    dataOriginFilter = originFilter,
+                ),
             )
         return listOfNotNull(
             result[key]?.let {
+                verifyOrigins(result.dataOrigins)
                 LivePoint(
                     window.today,
                     convert(it),
@@ -95,9 +137,11 @@ internal class PlatformLiveQueries(
                             window.today.atStartOfDay(),
                         ),
                     timeRangeSlicer = Period.ofDays(1),
+                    dataOriginFilter = originFilter,
                 ),
             ).mapNotNull { row ->
                 row.result[key]?.let {
+                    verifyOrigins(row.result.dataOrigins)
                     LivePoint(
                         row.startTime.toLocalDate(),
                         convert(it),
@@ -117,8 +161,14 @@ internal class PlatformLiveQueries(
                     metrics = setOf(StepsRecord.COUNT_TOTAL),
                     timeRangeFilter = TimeRangeFilter.between(window.todayStart, window.now),
                     timeRangeSlicer = Duration.ofHours(1),
+                    dataOriginFilter = originFilter,
                 ),
-            ).mapNotNull { row -> row.result[StepsRecord.COUNT_TOTAL]?.let { LiveHour(row.startTime, it) } }
+            ).mapNotNull { row ->
+                row.result[StepsRecord.COUNT_TOTAL]?.let {
+                    verifyOrigins(row.result.dataOrigins)
+                    LiveHour(row.startTime, it)
+                }
+            }
     }
 }
 

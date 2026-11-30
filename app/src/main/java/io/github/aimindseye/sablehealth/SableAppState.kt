@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.aimindseye.sablehealth.core.DeviceProfile
+import io.github.aimindseye.sablehealth.core.LiveMetric
 import io.github.aimindseye.sablehealth.core.SetupEntry
 
 internal enum class ViewMode { TEXT, GRAPHS }
@@ -31,6 +32,7 @@ internal class SableAppState(
     var live by mutableStateOf(preferences.getBoolean("live_data", false) && !demo)
         private set
     val liveHealth = LiveHealthState()
+    val m3 = M3SourcePreferences(preferences)
     var liveRefreshVersion by mutableStateOf(0)
         private set
     var refreshMinutes by mutableStateOf(
@@ -99,10 +101,6 @@ internal class SableAppState(
         preferences.edit().putString("appearance", value).apply()
     }
 
-    fun chooseDemo(value: Boolean) {
-        chooseDataMode(if (value) "demo" else "empty")
-    }
-
     fun chooseDataMode(value: String) {
         require(value in setOf("real", "demo", "empty"))
         liveHealth.clear()
@@ -121,6 +119,11 @@ internal class SableAppState(
         preferences.edit().putInt("refresh_minutes", refreshMinutes).apply()
     }
 
+    internal fun sourcePlanChanged() {
+        liveHealth.clear(keepWriters = true)
+        liveRefreshVersion++
+    }
+
     fun refreshLive() {
         if (live && !liveHealth.loading && connect.label != "Checking") liveRefreshVersion++
     }
@@ -132,6 +135,21 @@ internal class SableAppState(
     }
 
     var setupAction: (SetupEntry) -> Unit = {}
+}
+
+internal fun SableAppState.chooseDemo(value: Boolean) {
+    chooseDataMode(if (value) "demo" else "empty")
+}
+
+internal fun SableAppState.chooseSourceScope(writers: Set<String>) {
+    if (m3.select(writers)) sourcePlanChanged()
+}
+
+internal fun SableAppState.choosePreferredSource(
+    metric: LiveMetric,
+    writer: String?,
+) {
+    if (m3.prefer(metric, writer)) sourcePlanChanged()
 }
 
 internal fun SableAppState.back() {

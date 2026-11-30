@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.aimindseye.sablehealth.core.LiveMetric
 import io.github.aimindseye.sablehealth.core.LivePoint
+import io.github.aimindseye.sablehealth.core.LiveSeries
 import io.github.aimindseye.sablehealth.core.LiveSnapshot
 import io.github.aimindseye.sablehealth.core.LiveStatus
 import java.time.ZoneId
@@ -21,7 +22,7 @@ private const val METHOD_COVERAGE_WIDTH = 160
 @Composable
 internal fun M2HistoryEvidence(
     metric: LiveMetric,
-    status: LiveStatus?,
+    series: LiveSeries?,
     points: List<LivePoint?>,
     zone: ZoneId,
     summary: (@Composable () -> Unit)? = null,
@@ -31,7 +32,7 @@ internal fun M2HistoryEvidence(
         summary?.invoke()
         R7aRow("Method and sources", action = { expanded = !expanded })
     }
-    if (expanded) HistoryEvidenceBody(metric, status, points, zone)
+    if (expanded) HistoryEvidenceBody(metric, series?.status, points, zone, series)
 }
 
 @Composable
@@ -40,8 +41,10 @@ internal fun HistoryEvidenceBody(
     status: LiveStatus?,
     points: List<LivePoint?>,
     zone: ZoneId,
+    series: LiveSeries? = null,
 ) {
     R7aNote(historyMethod(metric))
+    M3DecisionNotes(series)
     val coverage = "Coverage: ${status?.label ?: "Not loaded"} · method v1"
     val observed = points.filterNotNull()
     if (observed.isEmpty()) {
@@ -70,7 +73,7 @@ internal fun CompactHistoryMethods(
     val series = snapshot.metrics[metric]
     val points = calendar(snapshot, days).map { series?.on(it) }
     R6Card(verticalPadding = 2.dp) {
-        HistoryEvidenceBody(metric, series?.status, points, snapshot.window.zone)
+        HistoryEvidenceBody(metric, series?.status, points, snapshot.window.zone, series)
     }
 }
 

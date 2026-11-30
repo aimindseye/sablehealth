@@ -42,11 +42,15 @@ data class LivePoint(
     val value: Double,
     val observedAt: Instant?,
     val writers: Set<String>,
+    val deviceLabel: String? = null,
 )
 
 data class LiveSeries(
     val status: LiveStatus,
     val points: List<LivePoint> = emptyList(),
+    val candidateWriters: Set<String> = emptySet(),
+    val originFilter: Set<String> = emptySet(),
+    val excludedOverlaps: Int = 0,
 ) {
     fun on(day: LocalDate): LivePoint? = points.firstOrNull { it.day == day }
 }
@@ -79,6 +83,7 @@ data class LiveSleep(
     val end: Instant,
     val writer: String,
     val stages: List<LiveStage>,
+    val deviceLabel: String? = null,
 ) {
     val minutes: Double get() = Duration.between(start, end).seconds / SECONDS_PER_MINUTE
 
@@ -97,7 +102,7 @@ object LiveHealthPolicy {
     ): List<LiveSleep> {
         val selected = mutableListOf<LiveSleep>()
         sessions
-            .filter { it.start < it.end && it.end <= window.now && window.day(it.end) >= window.firstDay }
+            .filter { validSession(it, window) }
             .sortedWith(
                 compareByDescending<LiveSleep> { it.minutes }
                     .thenBy { it.writer }
@@ -107,6 +112,11 @@ object LiveHealthPolicy {
             }
         return selected.sortedBy { it.end }
     }
+
+    fun validSession(
+        session: LiveSleep,
+        window: LiveWindow,
+    ): Boolean = session.start < session.end && session.end <= window.now && window.day(session.end) >= window.firstDay
 
     /** Latest observed value per local calendar day. No invented zeroes or interpolated gaps. */
     fun latestPerDay(points: List<LivePoint>): List<LivePoint> =
@@ -143,6 +153,7 @@ object LiveHealthPolicy {
                     records.sumOf { it.minutes },
                     records.maxOf { it.end },
                     records.map { it.writer }.toSet(),
+                    records.map { it.deviceLabel }.distinct().singleOrNull(),
                 )
             }.sortedBy { it.day }
 
@@ -171,6 +182,7 @@ data class LiveSnapshot(
     val metrics: Map<LiveMetric, LiveSeries>,
     val sleeps: List<LiveSleep>,
     val stepHours: List<LiveHour> = emptyList(),
+    val writerPackages: Set<String> = emptySet(),
 )
 
 data class LiveHour(

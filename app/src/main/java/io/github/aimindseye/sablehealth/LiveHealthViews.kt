@@ -186,6 +186,7 @@ private fun WidgetReading(
                 LiveMetricValue(snapshot, metric, prominent = true)
             } else {
                 Text(sleepRange(sleep, snapshot.window.zone))
+                Text(m3SourceLabel(setOf(sleep.writer), sleep.deviceLabel), style = MaterialTheme.typography.labelSmall)
             }
         }
         else -> LiveMetricValue(snapshot, metric, prominent = true)
@@ -245,7 +246,8 @@ internal fun LiveMetricValue(
             series?.status == LiveStatus.AVAILABLE -> "No record today"
             else -> series?.status?.label ?: "Not loaded"
         }
-    Text(detail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val sourceDetail = if (point == null) detail else "${m3SourceLabel(point.writers, point.deviceLabel)} · $detail"
+    Text(sourceDetail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     if (point != null && series?.status == LiveStatus.PARTIAL) {
         Text("Partial history", style = MaterialTheme.typography.labelSmall)
     }

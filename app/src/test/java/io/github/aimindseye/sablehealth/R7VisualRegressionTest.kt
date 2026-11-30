@@ -128,7 +128,7 @@ class R7VisualRegressionTest {
         capture(appearance, "heart-detail")
         section(state, Section.TRENDS)
         metrics(listOf(LiveMetric.STEPS, LiveMetric.DISTANCE, LiveMetric.ACTIVE_CALORIES, LiveMetric.CALORIES))
-        check(compose.onAllNodesWithText("Mean · excl. today").fetchSemanticsNodes().size >= 4)
+        check(compose.onAllNodesWithText("Mean · excl. today", substring = true).fetchSemanticsNodes().size >= 4)
         capture(appearance, "trends")
         section(state, Section.SLEEP)
         full(compose.onNodeWithTag("r7-sleep-summary", useUnmergedTree = true), 30f)
