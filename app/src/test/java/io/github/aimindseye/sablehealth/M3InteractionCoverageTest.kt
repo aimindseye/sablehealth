@@ -292,7 +292,7 @@ class M3InteractionCoverageTest {
         val start = window.now.minusSeconds(3600)
         val session = LiveSleep(start, window.now, fitbit, listOf(LiveStage(start, window.now, "Light")))
         val snapshot = LiveSnapshot(window, emptyMap(), listOf(session))
-        state.r6.chooseSleepGraph("Timeline")
+        state.r6.chooseSleepGraph("Stacked")
         show { LiveSleepPage(state, snapshot) }
         listOf("Timeline", "Donut", "Stacked").forEach { graph ->
             choose("Sleep graph type", graph)

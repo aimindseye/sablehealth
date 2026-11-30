@@ -125,7 +125,12 @@ private fun SleepGraphControls(
     details: Boolean,
     toggle: () -> Unit,
 ) {
-    SleepGraphChoice(preferences)
+    R6Choice(
+        "Sleep graph type",
+        preferences.sleepGraph,
+        listOf("Timeline", "Donut", "Stacked"),
+        preferences::chooseSleepGraph,
+    )
     if (preferences.sleepGraph != "Stacked") {
         R6IconButton(
             "Sleep details",
@@ -152,16 +157,6 @@ private fun SleepHistoryAction(
     toggle: () -> Unit,
 ) {
     R7aRow("Sleep history", if (expanded) "Hide" else "Open", action = toggle)
-}
-
-@Composable
-private fun SleepGraphChoice(preferences: R6Preferences) {
-    R6Choice(
-        "Sleep graph type",
-        preferences.sleepGraph,
-        listOf("Timeline", "Donut", "Stacked"),
-        preferences::chooseSleepGraph,
-    )
 }
 
 @Composable
