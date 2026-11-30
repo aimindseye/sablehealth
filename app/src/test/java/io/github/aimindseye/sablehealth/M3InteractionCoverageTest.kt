@@ -27,6 +27,7 @@ import io.github.aimindseye.sablehealth.core.LiveStatus
 import io.github.aimindseye.sablehealth.core.LiveWindow
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -144,24 +145,26 @@ class M3InteractionCoverageTest {
         visible("50")
         visible("No observation today")
         verifyRow("Google Health", "Available · Daily total or unavailable")
+        compose.runOnIdle {
+            assertEquals(listOf(LiveMetric.STEPS to fitbit, LiveMetric.STEPS to ring), requested.toList())
+            requested.clear()
+        }
         choose("First writer", ring)
         visible("Choose two different writer apps.")
         compose.onNodeWithText("Compare", substring = false).assertDoesNotExist()
         compose.onNodeWithText("50").assertDoesNotExist()
         choose("Second writer", fitbit)
-        choose("Compare metric", LiveMetric.SPO2.label)
+        compose.onNodeWithTag("r7-choice-First writer").assert(hasText("Gadgetbridge"))
+        compose.onNodeWithTag("r7-choice-Second writer").assert(hasText("Google Health"))
+        choose("Compare metric", LiveMetric.DISTANCE.label)
+        compose.onNodeWithTag("r7-choice-Compare metric").assert(hasText(LiveMetric.DISTANCE.label))
         compose.onNodeWithText("No observation today").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(emptyList<Pair<LiveMetric, String>>(), requested.toList()) }
         compose.onNodeWithText("Compare", substring = false).performScrollTo().performClick()
         visible("No observation today")
+        compose.onNodeWithText("Distance · ", substring = true).performScrollTo().assertIsDisplayed()
         compose.runOnIdle {
-            check(
-                requested == listOf(
-                    LiveMetric.STEPS to fitbit,
-                    LiveMetric.STEPS to ring,
-                    LiveMetric.SPO2 to ring,
-                    LiveMetric.SPO2 to fitbit,
-                ),
-            )
+            assertEquals(listOf(LiveMetric.DISTANCE to ring, LiveMetric.DISTANCE to fitbit), requested.toList())
         }
     }
 
