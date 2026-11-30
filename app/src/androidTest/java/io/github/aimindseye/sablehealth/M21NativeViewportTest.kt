@@ -49,10 +49,10 @@ class M21NativeViewportTest {
     private val window = LiveWindow(Instant.parse("2026-11-26T20:00:00Z"), ZoneOffset.UTC)
 
     @Test
-    fun lightQ25() = exercise("light")
+    fun lightS25Ultra() = exercise("light")
 
     @Test
-    fun darkQ25() = exercise("dark")
+    fun darkS25Ultra() = exercise("dark")
 
     @Test
     fun lightTitan2() = exercise("light", DeviceProfile.TITAN2)
@@ -62,7 +62,7 @@ class M21NativeViewportTest {
 
     private fun exercise(
         appearance: String,
-        profile: DeviceProfile = DeviceProfile.Q25,
+        profile: DeviceProfile = DeviceProfile.S25_ULTRA,
     ) {
         val current = mutableStateOf(fixtureState(appearance))
         compose.setContent {
