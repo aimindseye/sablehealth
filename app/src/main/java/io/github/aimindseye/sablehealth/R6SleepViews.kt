@@ -70,7 +70,11 @@ internal fun LiveSleepPage(
         },
     )
     if (day == null) {
-        R6EmptyCard(state, "No sleep sessions yet", "Check the selected source and companion export in Health Connect.")
+        R6EmptyCard(
+            state,
+            "No sleep sessions yet",
+            "If Health Connect has no sessions for the selected source, check the companion export and permissions.",
+        )
         R7aGroup("") { SleepHistoryAction(historyExpanded) { historyExpanded = !historyExpanded } }
     } else if (stacked) {
         StackedSleepHistory(state, snapshot)
