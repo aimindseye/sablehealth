@@ -57,10 +57,18 @@ class W1ReminderSettingsTest {
         compose.onNodeWithText("30 min").performClick()
         compose.runOnIdle { assertEquals(30, store.config().minutes) }
         compose.onNodeWithTag("r7-choice-Active from").performScrollTo().performClick()
-        compose.onNodeWithText("07:00").performScrollTo().assertIsDisplayed().performClick()
+        compose
+            .onNodeWithText("07:00")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
         compose.runOnIdle { assertEquals(7, store.config().startHour) }
         compose.onNodeWithTag("r7-choice-Quiet from").performScrollTo().performClick()
-        compose.onNodeWithText("21:00").performScrollTo().assertIsDisplayed().performClick()
+        compose
+            .onNodeWithText("21:00")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
         compose.runOnIdle { assertEquals(21, store.config().endHour) }
         compose.onNodeWithTag("r7a-row-Movement reminders").performScrollTo().performClick()
         compose.runOnIdle { assertTrue(store.config().enabled) }
