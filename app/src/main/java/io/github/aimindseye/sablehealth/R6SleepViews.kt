@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +49,9 @@ internal fun LiveSleepPage(
             .sortedDescending()
     var dayName by rememberSaveable { mutableStateOf("") }
     val day = days.firstOrNull { it.toString() == dayName } ?: days.firstOrNull()
+    val sessions = snapshot.sleeps.filter { snapshot.window.day(it.end) == day }
+    val selection = rememberSaveable(day) { mutableIntStateOf(0) }
+    var showMethods by rememberSaveable { mutableStateOf(false) }
     val graph = state.modeFor(Section.SLEEP) == ViewMode.GRAPHS
     var details by rememberSaveable(dayName) { mutableStateOf(false) }
     val stacked = graph && state.r6.sleepGraph == "Stacked"
@@ -68,6 +72,7 @@ internal fun LiveSleepPage(
                 SleepGraphControls(state.r6, details) { details = !details }
             }
         },
+        methods = { showMethods = true },
     )
     if (day == null) {
         R6EmptyCard(
@@ -79,13 +84,16 @@ internal fun LiveSleepPage(
     } else if (stacked) {
         StackedSleepHistory(state, snapshot)
     } else {
-        SelectedSleepSession(state, snapshot, day, !showDetails) {
+        SelectedSleepSession(state, snapshot, sessions, !showDetails, selection) {
             SleepHistoryAction(historyExpanded) { historyExpanded = !historyExpanded }
         }
     }
     val historyAvailable = day == null || (showDetails && !stacked)
     if (historyExpanded && historyAvailable) {
         HistoryPanel(state, snapshot, listOf(LiveMetric.SLEEP_DURATION), LiveMetric.SLEEP_DURATION)
+    }
+    if (showMethods && LocalM3Foreground.current) {
+        M31SleepMethodsDialog(state, snapshot, sessions, selection) { showMethods = false }
     }
 }
 
@@ -123,18 +131,13 @@ private fun SleepGraphControls(
 private fun SelectedSleepSession(
     state: SableAppState,
     snapshot: LiveSnapshot,
-    day: LocalDate,
+    sessions: List<LiveSleep>,
     graph: Boolean,
+    selection: MutableIntState,
     historyAction: @Composable () -> Unit,
 ) {
-    val sessions = snapshot.sleeps.filter { snapshot.window.day(it.end) == day }
-    var index by rememberSaveable(day) { mutableIntStateOf(0) }
-    val selected = index.coerceIn(sessions.indices)
-    if (sessions.size > 1) {
-        val options = sessions.indices.map { "Session ${it + 1}" }
-        R6Choice("Sleep session", options[selected], options, { index = options.indexOf(it) })
-    }
-    SleepSessionCard(sessions[selected], snapshot.window.zone, graph, state.r6, historyAction)
+    val session = m31SleepSessionChoice(sessions, selection) ?: return
+    SleepSessionCard(session, snapshot.window.zone, graph, state.r6, historyAction)
 }
 
 @Composable

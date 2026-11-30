@@ -92,6 +92,7 @@ class M21NativeViewportTest {
                 "sleep-efficiency" to { sleepEfficiencyDetails(appearance) },
                 "sources" to { sources(appearance) },
                 "source-selection" to { sourceSelection() },
+                "overview-methods" to { overviewMethods(appearance) },
                 "settings" to { settings(appearance) },
             )
         cases.entries.forEachIndexed { index, (name, run) ->
@@ -275,6 +276,30 @@ class M21NativeViewportTest {
         tag("r7a-row-Source coverage").performScrollTo().performClick()
         compose.onNodeWithText("Wearable source coverage").assertIsDisplayed()
         compose.onNodeWithText("Close").performClick()
+    }
+
+    private fun overviewMethods(appearance: String) {
+        val expected =
+            mapOf(
+                Section.SLEEP to LiveMetric.SLEEP_DURATION,
+                Section.MOVE to LiveMetric.STEPS,
+                Section.VITALS to LiveMetric.HEART_RATE,
+                Section.TRENDS to LiveMetric.STEPS,
+            )
+        expected.forEach { (section, metric) ->
+            tab(section)
+            listOf("Graphs", "Text").forEach { mode ->
+                clickIcon(mode)
+                val entry = tag("r7-icon-Methods & sources")
+                full(entry)
+                capture(appearance, "methods-${section.name.lowercase()}-${mode.lowercase()}")
+                entry.performClick()
+                compose.onNodeWithText("Current source: All sources").assertIsDisplayed()
+                compose.onNodeWithText(historyMethod(metric)).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText("Close").performClick()
+                full(entry)
+            }
+        }
     }
 
     private fun settings(appearance: String) {

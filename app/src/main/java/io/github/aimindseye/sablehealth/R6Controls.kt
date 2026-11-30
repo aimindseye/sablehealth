@@ -111,6 +111,7 @@ internal fun R6ModeHeading(
     onOverview: (() -> Unit)? = null,
     titleContent: (@Composable () -> Unit)? = null,
     period: (@Composable () -> Unit)? = null,
+    methods: (() -> Unit)? = null,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         if (onOverview != null) R6IconButton("All metrics", R.drawable.ic_r6_back, onOverview)
@@ -126,6 +127,7 @@ internal fun R6ModeHeading(
                 titleContent()
             }
         }
+        if (methods != null) M31MethodsButton(methods)
         period?.invoke()
         R6IconButton(
             "Text",

@@ -8,6 +8,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assert
@@ -22,6 +23,7 @@ import io.github.aimindseye.sablehealth.core.DeviceProfile
 import io.github.aimindseye.sablehealth.core.LiveMetric
 import io.github.aimindseye.sablehealth.core.LivePoint
 import io.github.aimindseye.sablehealth.core.LiveSeries
+import io.github.aimindseye.sablehealth.core.LiveSleep
 import io.github.aimindseye.sablehealth.core.LiveSnapshot
 import io.github.aimindseye.sablehealth.core.LiveStatus
 import io.github.aimindseye.sablehealth.core.LiveWindow
@@ -190,6 +192,97 @@ class M3InteractionCoverageTest {
         compose.onNodeWithTag("m3-source-selector").performClick()
         clickRow("All sources")
         compose.runOnIdle { check(state.liveRefreshVersion == 2) }
+    }
+
+    @Test
+    fun overviewMethodsAreReachableInBothModesAndRetainCurrentScope() {
+        val state = fixture()
+        state.m3.map(ring, "COLMI R02")
+        state.m3.select(setOf(ring))
+        val snapshot = LiveSnapshot(window, emptyMap(), emptyList())
+        runBlocking { state.liveHealth.load(access) { snapshot } }
+        show { LiveHealthPage(state, showRefresh = false) }
+        listOf(Section.SLEEP, Section.MOVE, Section.VITALS, Section.TRENDS).forEach { section ->
+            ViewMode.entries.forEach { mode ->
+                compose.runOnIdle {
+                    state.section = section
+                    state.chooseViewMode(section, mode)
+                }
+                compose.onNodeWithTag("r7-icon-Methods & sources", useUnmergedTree = true).performScrollTo().performClick()
+                visible("Current source: COLMI R02")
+                compose.onNodeWithText("Close").performClick()
+                compose.runOnIdle { assertEquals(mode, state.modeFor(section)) }
+            }
+        }
+    }
+
+    @Test
+    fun metricMethodsSelectExistingObservationsWithoutChangingScope() {
+        val state = fixture()
+        state.section = Section.TRENDS
+        val point = LivePoint(window.today, 500.0, null, setOf(fitbit))
+        val snapshot =
+            LiveSnapshot(window, mapOf(LiveMetric.STEPS to LiveSeries(LiveStatus.AVAILABLE, listOf(point))), emptyList())
+        show { M31MetricMethodsDialog(state, snapshot, listOf(LiveMetric.STEPS, LiveMetric.DISTANCE)) {} }
+        visible("Observed means exclude today.")
+        visible(historyMethod(LiveMetric.STEPS))
+        compose.onNodeWithTag("r10-method-${window.today}").performScrollTo().assert(hasText("Google Health", substring = true))
+        choose("Methods metric", LiveMetric.DISTANCE.label)
+        visible("No observations in this period.")
+        compose.runOnIdle { assertEquals(emptySet<String>(), state.m3.selected) }
+    }
+
+    @Test
+    fun sleepMethodsShareSelectionAndHandleMissingSessions() {
+        val state = fixture()
+        state.section = Section.SLEEP
+        val first = LiveSleep(window.now.minusSeconds(7200), window.now.minusSeconds(3600), fitbit, emptyList())
+        val second = LiveSleep(window.now.minusSeconds(1800), window.now, ring, emptyList())
+        val sessions = mutableStateOf(listOf(first, second))
+        val selection = mutableIntStateOf(1)
+        val snapshot = LiveSnapshot(window, emptyMap(), listOf(first, second))
+        show { M31SleepMethodsDialog(state, snapshot, sessions.value, selection) {} }
+        visible("Source: Gadgetbridge")
+        choose("Sleep session", "Session 1")
+        visible("Source: Google Health")
+        compose.runOnIdle {
+            assertEquals(0, selection.intValue)
+            selection.intValue = 99
+            sessions.value = listOf(second)
+        }
+        visible("Source: Gadgetbridge")
+        compose.runOnIdle { sessions.value = emptyList() }
+        visible("No sleep session in the selected view.")
+    }
+
+    @Test
+    fun sleepOverviewUsesCurrentSessionInMethods() {
+        val state = fixture()
+        state.section = Section.SLEEP
+        state.chooseViewMode(Section.SLEEP, ViewMode.TEXT)
+        val first = LiveSleep(window.now.minusSeconds(7200), window.now.minusSeconds(3600), fitbit, emptyList())
+        val second = LiveSleep(window.now.minusSeconds(1800), window.now, ring, emptyList())
+        val snapshot = LiveSnapshot(window, emptyMap(), listOf(first, second))
+        show { LiveSleepPage(state, snapshot) }
+        choose("Sleep session", "Session 2")
+        compose.onNodeWithTag("r7-icon-Methods & sources", useUnmergedTree = true).performScrollTo().performClick()
+        visible("Source: Gadgetbridge")
+        compose.onNodeWithText("Close").performClick()
+        compose.onNodeWithTag("r7-choice-Sleep session").assert(hasText("Session 2"))
+    }
+
+    @Test
+    fun labeledAndCompactMethodsButtonsInvokeSameAction() {
+        var clicks = 0
+        val expanded = mutableStateOf(true)
+        show { M31MethodsButton({ clicks++ }, expanded.value) }
+        compose.onNodeWithTag("r7-icon-Methods & sources", useUnmergedTree = true).performClick()
+        compose.runOnIdle {
+            assertEquals(1, clicks)
+            expanded.value = false
+        }
+        compose.onNodeWithTag("r7-icon-Methods & sources", useUnmergedTree = true).performClick()
+        compose.runOnIdle { assertEquals(2, clicks) }
     }
 
     private fun fixture(): SableAppState {
