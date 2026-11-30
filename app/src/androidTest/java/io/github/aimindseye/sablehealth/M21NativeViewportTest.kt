@@ -256,8 +256,10 @@ class M21NativeViewportTest {
         capture(appearance, "settings")
         tag("r7a-row-Movement reminders").performScrollTo().performClick()
         full(tag("r7a-row-Movement reminders"))
+        listOf("Interval", "Active from", "Quiet from").forEach { full(tag("r7-choice-$it")) }
         full(compose.onNodeWithText("Fitbit Air haptics"))
         full(compose.onNodeWithText("Phone vibration"))
+        full(tag("r7a-row-Test phone reminder"))
         capture(appearance, "movement-reminders")
     }
 

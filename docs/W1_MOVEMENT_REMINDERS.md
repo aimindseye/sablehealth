@@ -24,4 +24,8 @@
   native Titan 2 and Q25 light/dark regressions plus movement-reminders screenshot.
 - Owner: turn on reminders, test phone notification, confirm one real reminder
   during ordinary usage and Fitbit synchronization still works. Turn off if unwanted.
+- Compact layout keeps the schedule hours side by side on smaller viewports;
+  delivery status rows are single-line where space permits. Native tests require
+  the schedule controls, both delivery statuses and test action fully visible
+  without scrolling in the default-off state, on Q25 and Titan 2.
 - Version 0.1.6-w1 (7). Health only; Bridge unchanged.

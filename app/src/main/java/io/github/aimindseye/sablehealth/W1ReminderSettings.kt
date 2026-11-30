@@ -4,12 +4,18 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun W1ReminderSettings() {
@@ -40,9 +46,9 @@ internal fun W1ReminderSettings() {
     }
     W1ReminderControls(config, save, toggle)
     R7aGroup("Delivery") {
-        R7aRow("Phone vibration", detail = "Uses Android notification settings.")
+        R7aRow("Phone vibration", "Android settings")
         R7aRule()
-        R7aRow("Fitbit Air haptics", "Unavailable", detail = "Direct Bluetooth control is not qualified.")
+        R7aRow("Fitbit Air haptics", "Unavailable")
         R7aRule()
         R7aRow("Test phone reminder", action = {
             status =
@@ -62,6 +68,7 @@ internal fun W1ReminderSettings() {
     }
     if (status.isNotEmpty()) R7aNote(status)
     R7aNote("Timer-based, not activity detection. Outside active hours is quiet time. Android may delay reminders.")
+    R7aNote("Direct Fitbit Bluetooth control is not qualified.")
 }
 
 @Composable
@@ -78,9 +85,28 @@ private fun W1ReminderControls(
             save(config.copy(minutes = reminderIntervals[intervals.indexOf(value)]))
         }
         R7aRule()
+        W1ReminderHours(config, save)
+    }
+}
+
+@Composable
+private fun W1ReminderHours(
+    config: W1ReminderConfig,
+    save: (W1ReminderConfig) -> Unit,
+) {
+    if (d1ExpandedSquare()) {
         ReminderHour("Active from", config.startHour, config.endHour) { save(config.copy(startHour = it)) }
         R7aRule()
         ReminderHour("Quiet from", config.endHour, config.startHour) { save(config.copy(endHour = it)) }
+    } else {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f)) {
+                ReminderHour("Active from", config.startHour, config.endHour) { save(config.copy(startHour = it)) }
+            }
+            Box(Modifier.weight(1f)) {
+                ReminderHour("Quiet from", config.endHour, config.startHour) { save(config.copy(endHour = it)) }
+            }
+        }
     }
 }
 
