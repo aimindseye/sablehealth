@@ -37,6 +37,8 @@ internal fun SettingsPage(
         R7aRow("Movement reminders", action = { state.page = Page.MOVEMENT_REMINDERS })
     }
     R7aGroup("Device & privacy") {
+        R7aRow("Backup & restore", detail = "Encrypted settings", action = backupLauncher())
+        R7aRule()
         Row(Modifier.fillMaxWidth()) {
             Box(Modifier.weight(1f)) {
                 R7aRow("Phone & keyboard", detail = profile.label, action = { state.page = Page.PHONE_INPUT })
