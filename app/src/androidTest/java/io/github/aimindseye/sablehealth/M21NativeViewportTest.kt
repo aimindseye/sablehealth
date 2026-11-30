@@ -159,22 +159,17 @@ class M21NativeViewportTest {
         full(tag("r7-metric-DISTANCE"))
         full(tag("r7-metric-CALORIES"))
         full(tag("r7-metric-ACTIVE_CALORIES"))
+        full(tag("r7-metric-ACTIVE_MINUTES"))
+        full(tag("r7-metric-EXERCISE_SESSIONS"))
+        full(tag("r7a-row-Heart-rate zones"))
         if (profile == DeviceProfile.TITAN2) {
-            full(tag("r7-metric-ACTIVE_MINUTES"))
-            full(tag("r7-metric-EXERCISE_SESSIONS"))
             filledBody(tag("r7a-row-Heart-rate zones"))
+        } else {
+            compose.onNodeWithContentDescription("Next metrics").assertDoesNotExist()
         }
         capture(appearance, "move")
-        if (profile == DeviceProfile.TITAN2) {
-            full(tag("r7-metric-EXERCISE_SESSIONS"))
-            full(tag("r7a-row-Heart-rate zones"))
-            tag("r7-metric-STEPS").performClick()
-            full(compose.onNodeWithContentDescription("Steps, 7 days; gaps are missing data"))
-        } else {
-            clickIcon("Next metrics")
-            full(tag("r7-metric-EXERCISE_SESSIONS"))
-            full(tag("r7a-row-Heart-rate zones"))
-        }
+        tag("r7-metric-STEPS").performClick()
+        full(compose.onNodeWithContentDescription("Steps, 7 days; gaps are missing data"))
         capture(appearance, "move-more")
     }
 
@@ -191,7 +186,14 @@ class M21NativeViewportTest {
             filledBody(tag("r7-metric-EXERCISE_SESSIONS"))
         }
         capture(appearance, "trends")
-        repeat(if (profile == DeviceProfile.TITAN2) 2 else 3) { clickIcon("Next metrics") }
+        if (profile == DeviceProfile.TITAN2) {
+            repeat(2) { clickIcon("Next metrics") }
+        } else {
+            compose.onNodeWithContentDescription("Next metrics").assertDoesNotExist()
+            full(tag("r7-metric-ACTIVE_MINUTES"))
+            full(tag("r7-metric-EXERCISE_SESSIONS"))
+            tag("r7-metric-SKIN_TEMPERATURE").performScrollTo()
+        }
         full(tag("r7-metric-SKIN_TEMPERATURE"))
     }
 
