@@ -70,7 +70,7 @@ internal fun LiveSleepPage(
         },
     )
     if (day == null) {
-        R6EmptyCard(state, "No sleep sessions yet", "If Health Connect has no sessions, check Google Health export.")
+        R6EmptyCard(state, "No sleep sessions yet", "Check the selected source and companion export in Health Connect.")
         R7aGroup("") { SleepHistoryAction(historyExpanded) { historyExpanded = !historyExpanded } }
     } else if (stacked) {
         StackedSleepHistory(state, snapshot)
@@ -95,7 +95,7 @@ private fun StackedSleepHistory(
     R6SleepHistoryBars(snapshot, period)
     val series = snapshot.metrics[LiveMetric.SLEEP_DURATION]
     val points = calendar(snapshot, period).map { series?.on(it) }
-    M2HistoryEvidence(LiveMetric.SLEEP_DURATION, series?.status, points, snapshot.window.zone)
+    M2HistoryEvidence(LiveMetric.SLEEP_DURATION, series?.status, points, snapshot.window.zone, series)
 }
 
 @Composable
@@ -188,7 +188,7 @@ private fun SleepSessionCard(
                     },
             )
             Text(
-                sleepRange(session, zone),
+                "${m3SourceLabel(setOf(session.writer), session.deviceLabel)} · ${sleepRange(session, zone)}",
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelSmall,
                 textAlign = TextAlign.End,

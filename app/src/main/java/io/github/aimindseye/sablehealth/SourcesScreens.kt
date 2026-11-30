@@ -33,6 +33,7 @@ internal fun SourcesPage(state: SableAppState) {
             state.page = Page.SOURCE_DETAIL
         })
     }
+    if (state.live) M3SourcesPanel(state)
     R7aGroup("Data sources") {
         R7aRow("Google Health / Fitbit", detail = coverage, action = { state.page = Page.SOURCE_COMPANION })
         val writer = "com.fitbit.FitbitMobile" in SourceOverview.writerApps(rows)

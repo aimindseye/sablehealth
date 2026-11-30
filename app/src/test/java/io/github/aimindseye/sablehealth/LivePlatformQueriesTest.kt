@@ -158,6 +158,39 @@ class LivePlatformQueriesTest {
             check(series.on(midnight.today) == null && series.points.single().value == 120.0)
         }
 
+    @Test
+    fun filteredAggregatesAndHourlyBucketsUseExactOrigin() =
+        runBlocking {
+            val fake = FakeHealthConnectClient()
+            fake.overrides.aggregate = buildStub {
+                defaultHandler = { request ->
+                    check(request.dataOriginFilter == setOf(writer))
+                    aggregate(200)
+                }
+            }
+            fake.overrides.aggregateGroupByPeriod = buildStub {
+                defaultHandler = { request ->
+                    check(request.dataOriginFilter == setOf(writer))
+                    listOf(period(window.firstDay.atStartOfDay(), 100))
+                }
+            }
+            fake.overrides.aggregateGroupByDuration = buildStub {
+                defaultHandler = { request ->
+                    check(request.dataOriginFilter == setOf(writer))
+                    listOf(hour(window.todayStart, 20))
+                }
+            }
+            val filtered = PlatformLiveQueries(fake, setOf(writer.packageName))
+            check(filtered.daily(key, window, Long::toDouble).on(window.today)?.value == 200.0)
+            check(filtered.stepHours(window).single().count == 20L)
+            fake.overrides.aggregate = stub { aggregate(200) }
+            fake.overrides.aggregateGroupByPeriod = stub { listOf(period(window.firstDay.atStartOfDay(), 100)) }
+            fake.overrides.aggregateGroupByDuration = stub { listOf(hour(window.todayStart, 20)) }
+            val other = PlatformLiveQueries(fake, setOf("foreign.writer"))
+            check(other.daily(key, window, Long::toDouble).status == LiveStatus.ERROR)
+            check(runCatching { other.stepHours(window) }.isFailure)
+        }
+
     private fun steps(
         start: Instant,
         count: Long,

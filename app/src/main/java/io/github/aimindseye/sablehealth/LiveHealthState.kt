@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.aimindseye.sablehealth.core.LiveSnapshot
+import io.github.aimindseye.sablehealth.core.M3SourcePolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -25,14 +26,17 @@ internal val refreshChoices = listOf(0, 1, DEFAULT_REFRESH_MINUTES, QUARTER_HOUR
 internal class LiveHealthState {
     var snapshot by mutableStateOf<LiveSnapshot?>(null)
         private set
+    var observedWriters by mutableStateOf<Set<String>>(emptySet())
+        private set
     var loading by mutableStateOf(false)
         private set
     var failed by mutableStateOf(false)
         private set
     private var generation = 0L
 
-    fun clear() {
+    fun clear(keepWriters: Boolean = false) {
         generation++
+        if (!keepWriters) observedWriters = emptySet()
         snapshot = null
         loading = false
         failed = false
@@ -49,7 +53,10 @@ internal class LiveHealthState {
         try {
             val next = read(access)
             coroutineContext.ensureActive()
-            if (generation == request) snapshot = next
+            if (generation == request) {
+                snapshot = next
+                observedWriters = observedWriters + M3SourcePolicy.observed(next)
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -73,8 +80,8 @@ internal fun LiveRefreshEffect(
 ) {
     val access = state.connect
     LaunchedEffect(state.live, foreground, setupActive, access, state.liveRefreshVersion, state.refreshMinutes) {
-        state.liveHealth.clear()
         val active = foreground && !setupActive
+        state.liveHealth.clear(keepWriters = state.live && active)
         if (state.live && active && access.label != "Checking") {
             refreshWithAccess(state, context, inspect)
         }
@@ -92,7 +99,7 @@ private suspend fun refreshWithAccess(
         return // effect restarts with the updated grants
     }
     if (checkedAccess.grantedCount != null) {
-        state.liveHealth.load(checkedAccess) { loadLiveHealth(context, it) }
+        state.liveHealth.load(checkedAccess) { loadLiveHealth(context, it, state.m3.plan()) }
     }
     val checked = Instant.now()
     val zone = ZoneId.systemDefault()

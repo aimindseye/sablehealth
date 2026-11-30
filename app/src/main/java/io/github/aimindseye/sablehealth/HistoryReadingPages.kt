@@ -98,7 +98,7 @@ private fun ReadingRows(
     readings.chunked(columns).forEach { pair ->
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             pair.forEach { reading ->
-                val value = reading.point?.let { displayValue(metric, it) } ?: "No record"
+                val value = reading.point?.let { "${displayValue(metric, it)} · ${m3SourceLabel(it.writers, it.deviceLabel)}" } ?: "No record"
                 FocusButton(
                     "${reading.day}\n$value",
                     { choose(reading) },
@@ -127,6 +127,8 @@ private fun ReadingDetails(
                     R7aNote("No record")
                 } else {
                     Text(displayValue(metric, point), style = MaterialTheme.typography.titleMedium)
+                    R7aNote("Source: ${m3SourceLabel(point.writers, point.deviceLabel)}")
+                    point.deviceLabel?.let { R7aNote("Reported device: $it") }
                     R7aNote(observation(point, zone))
                     R7aNote("Timestamp: ${point.observedAt?.atZone(zone) ?: "Not recorded"}")
                 }

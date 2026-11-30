@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.aimindseye.sablehealth.core.DeviceProfile
+import io.github.aimindseye.sablehealth.core.LiveMetric
 import io.github.aimindseye.sablehealth.core.SetupEntry
 
 internal enum class ViewMode { TEXT, GRAPHS }
@@ -31,6 +32,7 @@ internal class SableAppState(
     var live by mutableStateOf(preferences.getBoolean("live_data", false) && !demo)
         private set
     val liveHealth = LiveHealthState()
+    val m3 = M3SourcePreferences(preferences)
     var liveRefreshVersion by mutableStateOf(0)
         private set
     var refreshMinutes by mutableStateOf(
@@ -119,6 +121,22 @@ internal class SableAppState(
     fun chooseRefreshMinutes(value: Int) {
         refreshMinutes = validRefreshMinutes(value)
         preferences.edit().putInt("refresh_minutes", refreshMinutes).apply()
+    }
+
+    fun chooseSourceScope(writers: Set<String>) {
+        if (m3.select(writers)) sourcePlanChanged()
+    }
+
+    fun choosePreferredSource(
+        metric: LiveMetric,
+        writer: String?,
+    ) {
+        if (m3.prefer(metric, writer)) sourcePlanChanged()
+    }
+
+    private fun sourcePlanChanged() {
+        liveHealth.clear(keepWriters = true)
+        liveRefreshVersion++
     }
 
     fun refreshLive() {

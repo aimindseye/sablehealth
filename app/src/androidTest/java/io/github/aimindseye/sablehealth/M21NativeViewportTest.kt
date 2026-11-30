@@ -91,6 +91,7 @@ class M21NativeViewportTest {
                 "sleep-text" to { sleepText(appearance) },
                 "sleep-efficiency" to { sleepEfficiencyDetails(appearance) },
                 "sources" to { sources(appearance) },
+                "source-selection" to { sourceSelection() },
                 "settings" to { settings(appearance) },
             )
         cases.entries.forEachIndexed { index, (name, run) ->
@@ -250,6 +251,30 @@ class M21NativeViewportTest {
         compose.onNodeWithText("Health Connect").assertIsDisplayed()
         capture(appearance, "sources")
         clickIcon("Back")
+    }
+
+    private fun sourceSelection() {
+        tag("m3-source-selector").performClick()
+        full(tag("r7a-row-All sources"))
+        tag("r7a-row-COLMI R02").performScrollTo().performClick()
+        full(compose.onNodeWithText("COLMI R02 ▾ · Not loaded", useUnmergedTree = true))
+        tag("m3-source-selector").performClick()
+        tag("r7a-row-All sources").performScrollTo().performClick()
+        clickIcon("Sources")
+        tag("r7a-row-Identify wearables").performScrollTo().performClick()
+        compose.onNodeWithText("Only map an app", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Close").performClick()
+        tag("r7a-row-Preferred sources").performScrollTo().performClick()
+        tag("r7a-row-SpO₂").performScrollTo().performClick()
+        tag("r7a-row-fixture.ring").performScrollTo().performClick()
+        compose.onNodeWithText("Close").performClick()
+        tag("r7a-row-Compare measurements").performScrollTo().performClick()
+        compose.onNodeWithTag("r7-choice-Compare metric", useUnmergedTree = true).assertIsDisplayed()
+        full(tag("r7-choice-Compare metric"))
+        compose.onNodeWithText("Close").performClick()
+        tag("r7a-row-Source coverage").performScrollTo().performClick()
+        compose.onNodeWithText("Wearable source coverage").assertIsDisplayed()
+        compose.onNodeWithText("Close").performClick()
     }
 
     private fun settings(appearance: String) {
@@ -483,6 +508,8 @@ class M21NativeViewportTest {
         preferences.edit().clear().commit()
         val state = SableAppState(preferences)
         state.chooseDataMode("real")
+        state.m3.map("fixture.ring", "COLMI R02")
+        state.m3.map("fixture.fitbit", "Fitbit Air")
         val access = ConnectStatus("Available", "Synthetic fixture only", 1, setOf("fixture.read"), setOf("fixture.read"))
         state.connect = access
         runBlocking { state.liveHealth.load(access) { fixtureSnapshot() } }
@@ -497,7 +524,7 @@ class M21NativeViewportTest {
             LiveSleep(
                 start,
                 end,
-                "synthetic.fixture",
+                "fixture.fitbit",
                 listOf(
                     LiveStage(start, start.plusSeconds(1200), "Light"),
                     LiveStage(start.plusSeconds(1200), start.plusSeconds(2400), "Deep"),
@@ -523,7 +550,7 @@ class M21NativeViewportTest {
                                 window.today.minusDays(offset),
                                 value + offset,
                                 window.now.minusSeconds(offset * 86400),
-                                setOf("synthetic.fixture"),
+                                setOf(if (metric == LiveMetric.SPO2) "fixture.ring" else "fixture.fitbit"),
                             )
                         }.sortedBy { it.day }
                 LiveSeries(LiveStatus.PARTIAL, points)

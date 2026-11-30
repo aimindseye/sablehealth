@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -88,7 +89,8 @@ internal fun R6HistoryChart(
                 R6IconButton("Previous day", R.drawable.ic_r6_back, previous)
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.titleMedium)
-                    Text(dateLabel, style = MaterialTheme.typography.labelSmall)
+                    val source = if (point == null) dateLabel else "$dateLabel · ${m3SourceLabel(point.writers, point.deviceLabel)}"
+                    Text(source, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 R6IconButton("Next day", R.drawable.ic_r6_next, next)
                 if (combined) options()

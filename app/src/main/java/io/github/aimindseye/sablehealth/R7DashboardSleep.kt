@@ -45,7 +45,7 @@ internal fun R7SleepWidgetReading(
             },
     )
     Text(
-        if (recorded) "Latest session · recorded asleep" else "Latest session · session time",
+        "${m3SourceLabel(setOf(sleep.writer), sleep.deviceLabel)} · Latest session · ${if (recorded) "recorded asleep" else "session time"}",
         style = MaterialTheme.typography.labelSmall,
     )
 }

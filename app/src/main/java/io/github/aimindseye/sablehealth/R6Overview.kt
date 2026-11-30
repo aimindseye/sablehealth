@@ -191,12 +191,15 @@ private fun OverviewReading(
                 series?.status == LiveStatus.PARTIAL -> "${point.day} · partial"
                 else -> point.observedAt?.let { localTime(it, snapshot.window.zone) } ?: point.day.toString()
             }
-        Text(detail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val sourceDetail = if (point == null) detail else "${m3SourceLabel(point.writers, point.deviceLabel)} · $detail"
+        Text(sourceDetail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     } else {
         val values = history.dropLast(1).mapNotNull { it?.value }
         val mean = if (values.isEmpty()) "—" else "${formatNumber(values.average())} ${metric.unit}".trim()
         Text(mean, style = readingStyle)
-        Text("Mean · excl. today", style = MaterialTheme.typography.labelSmall)
+        val writers = history.dropLast(1).filterNotNull().flatMap { it.writers }.toSet()
+        val detail = if (values.isEmpty()) "Mean · excl. today" else "Mean · excl. today · ${m3SourceLabel(writers)}"
+        Text(detail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

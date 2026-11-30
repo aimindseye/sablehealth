@@ -18,6 +18,7 @@ import androidx.health.connect.client.records.SkinTemperatureRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
+import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import io.github.aimindseye.sablehealth.core.LiveHealthPolicy
@@ -30,6 +31,7 @@ import io.github.aimindseye.sablehealth.core.LiveSnapshot
 import io.github.aimindseye.sablehealth.core.LiveStage
 import io.github.aimindseye.sablehealth.core.LiveStatus
 import io.github.aimindseye.sablehealth.core.LiveWindow
+import io.github.aimindseye.sablehealth.core.M3ReadPlan
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
@@ -39,22 +41,28 @@ import kotlin.reflect.KClass
 private const val PAGE_SIZE = 200
 private const val MAX_PAGES = 20
 private const val METRIC_TIMEOUT_MS = 20_000L
+private const val DISCOVERY_TIMEOUT_MS = 3_000L
 
 /** Dedicated read-only boundary for live projections. No record persistence or logs. */
 internal class LiveHealthReader(
     private val queries: LiveQueries,
     private val access: ConnectStatus,
     private val window: LiveWindow,
+    private val plan: M3ReadPlan = M3ReadPlan(),
+    private val scopedQueries: (LiveMetric) -> LiveQueries = { queries },
 ) {
+    private val observed = mutableMapOf<LiveMetric, MutableSet<String>>()
     private val results = mutableMapOf<LiveMetric, LiveSeries>()
 
     suspend fun load(): LiveSnapshot {
+        observed.clear()
+        results.clear()
         activity()
         vitals()
         val sleeps = sleep()
         exerciseSessions()
-        val hours = stepHours()
-        return LiveSnapshot(window, results.toMap(), sleeps, hours)
+        val hours = if (plan.target == null) stepHours() else emptyList()
+        return LiveSnapshot(window, results.toMap(), sleeps, hours, observed.values.flatten().toSet())
     }
 
     private suspend fun activity() {
@@ -109,7 +117,8 @@ internal class LiveHealthReader(
         type: KClass<out Record>,
         read: suspend () -> LiveSeries,
     ) {
-        results[metric] = unavailable(type)?.let { LiveSeries(it) } ?: try {
+        if (!plan.includes(metric)) return
+        val result = unavailable(type)?.let { LiveSeries(it) } ?: try {
             withTimeoutOrNull(METRIC_TIMEOUT_MS) { read() } ?: LiveSeries(LiveStatus.ERROR)
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -118,21 +127,52 @@ internal class LiveHealthReader(
         } catch (_: Exception) {
             LiveSeries(LiveStatus.ERROR)
         }
+        results[metric] = withEvidence(metric, result)
     }
+
+    private fun withEvidence(
+        metric: LiveMetric,
+        result: LiveSeries,
+    ): LiveSeries =
+        result.copy(
+            candidateWriters = observed[metric].orEmpty() + result.points.flatMap { it.writers },
+            originFilter = plan.origins(metric),
+        )
 
     private suspend fun <T : Any> aggregate(
         metric: LiveMetric,
         type: KClass<out Record>,
         key: AggregateMetric<T>,
         convert: (T) -> Double,
-    ) = series(metric, type) { queries.daily(key, window, convert) }
+    ) {
+        series(metric, type) { scopedQueries(metric).daily(key, window, convert) }
+        if (plan.target == null && plan.origins(metric).isEmpty() && unavailable(type) == null) {
+            discoverAggregateWriters(metric, type)
+        }
+    }
+
+    private suspend fun discoverAggregateWriters(
+        metric: LiveMetric,
+        type: KClass<out Record>,
+    ) {
+        val writers =
+            try {
+                withTimeoutOrNull(DISCOVERY_TIMEOUT_MS) { queries.discoverWriters(type, window) }.orEmpty()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                emptySet()
+            }
+        observed.getOrPut(metric) { mutableSetOf() }.addAll(writers)
+        results[metric]?.let { results[metric] = withEvidence(metric, it) }
+    }
 
     private suspend fun stepHours(): List<LiveHour> =
         if (unavailable(StepsRecord::class) != null) {
             emptyList()
         } else {
             try {
-                withTimeoutOrNull(METRIC_TIMEOUT_MS) { queries.stepHours(window) }.orEmpty()
+                withTimeoutOrNull(METRIC_TIMEOUT_MS) { scopedQueries(LiveMetric.STEPS).stepHours(window) }.orEmpty()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -147,12 +187,13 @@ internal class LiveHealthReader(
     ) = series(metric, type) {
         val points = mutableMapOf<java.time.LocalDate, LivePoint>()
         val partial =
-            readPages(queries, window, type, window.sleepStart) { record ->
+            readMetricPages(metric, type) { record ->
                 values(record)
                     .filter { (at, value) -> at >= window.start && at < window.now && value.isFinite() }
                     .forEach { (at, value) ->
                         val day = window.day(at)
-                        val point = LivePoint(day, value, at, setOf(record.metadata.dataOrigin.packageName))
+                        val point =
+                            LivePoint(day, value, at, setOf(record.metadata.dataOrigin.packageName), deviceLabel(record))
                         points[day] = LiveHealthPolicy.latestPerDay(listOfNotNull(points[day], point)).first()
                     }
             }
@@ -164,12 +205,12 @@ internal class LiveHealthReader(
         series(LiveMetric.EXERCISE_SESSIONS, ExerciseSessionRecord::class) {
             val sessions = mutableListOf<LiveSleep>()
             val partial =
-                readPages(queries, window, ExerciseSessionRecord::class, window.sleepStart) {
+                readMetricPages(LiveMetric.EXERCISE_SESSIONS, ExerciseSessionRecord::class) {
                     sessions.add(LiveSleep(it.startTime, it.endTime, it.metadata.dataOrigin.packageName, emptyList()))
                 }
+            val selected = LiveHealthPolicy.reconcileSleep(sessions, window)
             val points =
-                LiveHealthPolicy
-                    .reconcileSleep(sessions, window)
+                selected
                     .groupBy { window.day(it.end) }
                     .map { (day, records) ->
                         LivePoint(
@@ -179,7 +220,21 @@ internal class LiveHealthReader(
                             records.map { it.writer }.toSet(),
                         )
                     }
-            LiveSeries(LiveHealthPolicy.status(points.isNotEmpty(), partial), points)
+            LiveSeries(
+                LiveHealthPolicy.status(points.isNotEmpty(), partial),
+                points,
+                excludedOverlaps = sessions.count { LiveHealthPolicy.validSession(it, window) } - selected.size,
+            )
+        }
+
+    private suspend fun <T : Record> readMetricPages(
+        metric: LiveMetric,
+        type: KClass<T>,
+        consume: (T) -> Unit,
+    ): Boolean =
+        readPages(queries, window, type, plan.origins(metric)) { record ->
+            observed.getOrPut(metric) { mutableSetOf() }.add(record.metadata.dataOrigin.packageName)
+            consume(record)
         }
 
     private suspend fun sleep(): List<LiveSleep> {
@@ -187,25 +242,40 @@ internal class LiveHealthReader(
         series(LiveMetric.SLEEP_DURATION, SleepSessionRecord::class) {
             val sessions = mutableListOf<LiveSleep>()
             val partial =
-                readPages(queries, window, SleepSessionRecord::class, window.sleepStart) { record ->
+                readMetricPages(LiveMetric.SLEEP_DURATION, SleepSessionRecord::class) { record ->
                     val stages = record.stages.map { LiveStage(it.startTime, it.endTime, stageName(it.stage)) }
                     sessions.add(
-                        LiveSleep(record.startTime, record.endTime, record.metadata.dataOrigin.packageName, stages),
+                        LiveSleep(
+                            record.startTime,
+                            record.endTime,
+                            record.metadata.dataOrigin.packageName,
+                            stages,
+                            deviceLabel(record),
+                        ),
                     )
                 }
             selected = LiveHealthPolicy.reconcileSleep(sessions, window)
             val points = LiveHealthPolicy.sleepPoints(selected, window)
-            LiveSeries(LiveHealthPolicy.status(points.isNotEmpty(), partial), points)
+            LiveSeries(
+                LiveHealthPolicy.status(points.isNotEmpty(), partial),
+                points,
+                excludedOverlaps = sessions.count { LiveHealthPolicy.validSession(it, window) } - selected.size,
+            )
         }
         return selected
     }
 }
 
+internal fun deviceLabel(record: Record): String? =
+    record.metadata.device?.let { device ->
+        listOfNotNull(device.manufacturer, device.model).filter(String::isNotBlank).distinct().joinToString(" ").ifBlank { null }
+    }
+
 private suspend fun <T : Record> readPages(
     queries: LiveQueries,
     window: LiveWindow,
     type: KClass<T>,
-    from: Instant,
+    origins: Set<String>,
     consume: (T) -> Unit,
 ): Boolean {
     var token: String? = null
@@ -214,13 +284,16 @@ private suspend fun <T : Record> readPages(
             queries.readPage(
                 ReadRecordsRequest(
                     recordType = type,
-                    timeRangeFilter = TimeRangeFilter.between(from, window.now),
+                    timeRangeFilter = TimeRangeFilter.between(window.sleepStart, window.now),
+                    dataOriginFilter = origins.map(::DataOrigin).toSet(),
                     ascendingOrder = false,
                     pageSize = PAGE_SIZE,
                     pageToken = token,
                 ),
             )
-        response.records.forEach(consume)
+        response.records.forEach { record ->
+            if (origins.isEmpty() || record.metadata.dataOrigin.packageName in origins) consume(record)
+        }
         token = response.pageToken
         if (token.isNullOrEmpty()) return false
     }
@@ -242,12 +315,16 @@ internal fun stageName(stage: Int): String =
 internal suspend fun loadLiveHealth(
     context: Context,
     access: ConnectStatus,
+    plan: M3ReadPlan = M3ReadPlan(),
+    window: LiveWindow = LiveWindow(Instant.now(), ZoneId.systemDefault()),
 ): LiveSnapshot {
-    val window = LiveWindow(Instant.now(), ZoneId.systemDefault())
     val client = HealthConnectClient.getOrCreate(context)
     val granted = client.permissionController.getGrantedPermissions().intersect(access.supported)
     val current = access.copy(granted = granted)
-    val snapshot = LiveHealthReader(PlatformLiveQueries(client), current, window).load()
+    val snapshot =
+        LiveHealthReader(PlatformLiveQueries(client), current, window, plan) { metric ->
+            PlatformLiveQueries(client, plan.origins(metric))
+        }.load()
     check(client.permissionController.getGrantedPermissions().intersect(access.supported) == granted) {
         "Permissions changed during refresh"
     }

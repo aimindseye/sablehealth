@@ -105,7 +105,7 @@ class LiveForegroundRefreshTest {
             state.connect = ConnectStatus("Available", "fixture", 0)
             state.page = Page.MAIN
         }
-        compose.onNodeWithText("Real data · Not loaded").assertIsDisplayed()
+        compose.onNodeWithText("All sources ▾ · Not loaded", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithContentDescription("Refresh").assertIsDisplayed()
         compose.onNodeWithContentDescription("Settings").assertIsDisplayed()
         compose.onNodeWithContentDescription("Sources").assertIsDisplayed().performClick()

@@ -43,7 +43,22 @@ import io.github.aimindseye.sablehealth.core.DeviceProfile
 internal fun HealthAppContent(
     state: SableAppState,
     profile: DeviceProfile,
+    foreground: Boolean = true,
 ) {
+    CompositionLocalProvider(
+        LocalM3Mappings provides state.m3.mappings,
+        LocalM3Foreground provides foreground,
+    ) {
+        HealthAppBody(state, profile)
+    }
+}
+
+@Composable
+private fun HealthAppBody(
+    state: SableAppState,
+    profile: DeviceProfile,
+) {
+    var showSources by remember { mutableStateOf(false) }
     val dashboardOnQ25 =
         profile == DeviceProfile.Q25 && state.page == Page.MAIN && state.section == Section.DASHBOARD
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -69,6 +84,7 @@ internal fun HealthAppContent(
                     onSettings = { state.page = Page.SETTINGS },
                     onRefresh = if (state.live && state.page == Page.MAIN) state::refreshLive else null,
                     iconChrome = state.live,
+                    onSourceFilter = if (state.live) ({ showSources = true }) else null,
                 ),
         )
         Box(Modifier.weight(1f)) {
@@ -77,6 +93,9 @@ internal fun HealthAppContent(
         if (state.page == Page.MAIN) {
             BottomTabs(state.section, profile == DeviceProfile.Q25, state.live) { state.section = it }
         }
+    }
+    if (showSources && state.live && state.page == Page.MAIN && LocalM3Foreground.current) {
+        M3ScopeDialog(state) { showSources = false }
     }
 }
 
@@ -105,12 +124,14 @@ private fun healthSubtitle(
 
 private fun liveHeaderStatus(state: SableAppState): String {
     val window = state.liveHealth.snapshot?.window
-    return when {
-        state.liveHealth.loading -> "Real data · Refreshing"
-        state.liveHealth.failed -> "Refresh failed · Prior data if available"
-        window != null -> "Real data · Checked ${localTime(window.now, window.zone)}"
-        else -> "Real data · Not loaded"
-    }
+    val status =
+        when {
+            state.liveHealth.loading -> "Refreshing"
+            state.liveHealth.failed -> "Refresh failed"
+            window != null -> "Checked ${localTime(window.now, window.zone)}"
+            else -> "Not loaded"
+        }
+    return "${state.m3.scopeLabel()} ▾ · $status"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -194,6 +215,7 @@ internal data class HeaderActions(
     val onSettings: () -> Unit,
     val onRefresh: (() -> Unit)? = null,
     val iconChrome: Boolean = false,
+    val onSourceFilter: (() -> Unit)? = null,
 )
 
 @Composable
@@ -223,7 +245,15 @@ internal fun HealthHeader(
                     FocusButton("←", goBack, modifier = Modifier.width(48.dp))
                 }
             }
-            Column(Modifier.weight(1f)) {
+            val scopeAction = actions.onSourceFilter
+            val brand = Modifier.weight(1f)
+            val interactive =
+                if (scopeAction == null) {
+                    brand
+                } else {
+                    brand.sizeIn(minHeight = 48.dp).testTag("m3-source-selector").clickable(onClick = scopeAction)
+                }
+            Column(interactive) {
                 Text(
                     title,
                     style = titleStyle,

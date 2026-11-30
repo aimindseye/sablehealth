@@ -25,7 +25,7 @@ import io.github.aimindseye.sablehealth.core.ChartPolicy
 import io.github.aimindseye.sablehealth.core.LiveMetric
 import io.github.aimindseye.sablehealth.core.LivePoint
 import io.github.aimindseye.sablehealth.core.LiveSnapshot
-import io.github.aimindseye.sablehealth.core.LiveStatus
+import io.github.aimindseye.sablehealth.core.LiveSeries
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -142,7 +142,7 @@ internal fun HistoryPanel(
         } else if (graph) {
             R6HistoryChart(calendar, points, metric, kind, options = if (combined) options else null)
         }
-        HistoryPanelEvidence(metric, series?.status, points, snapshot.window.zone, inlineMethods)
+        HistoryPanelEvidence(metric, series, points, snapshot.window.zone, inlineMethods)
         if (!graph) {
             HistoryReadingPages(
                 metric,
@@ -158,13 +158,13 @@ internal fun HistoryPanel(
 @Composable
 private fun HistoryPanelEvidence(
     metric: LiveMetric,
-    status: LiveStatus?,
+    series: LiveSeries?,
     points: List<LivePoint?>,
     zone: ZoneId,
     inlineMethods: Boolean,
 ) {
     if (!inlineMethods) {
-        M2HistoryEvidence(metric, status, points, zone) {
+        M2HistoryEvidence(metric, series?.status, points, zone, series) {
             HistorySummary(points, points.size, metric, compact = false)
         }
     } else {
