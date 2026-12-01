@@ -34,6 +34,7 @@ internal suspend fun localProvenance(context: Context): String {
     check(HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_AVAILABLE)
     val client = HealthConnectClient.getOrCreate(context)
     val granted = client.permissionController.getGrantedPermissions()
+    val queries = PlatformLiveQueries(client)
     val now = Instant.now()
     val metrics = listOf(
         "Sleep" to SleepSessionRecord::class,
@@ -48,7 +49,7 @@ internal suspend fun localProvenance(context: Context): String {
             "$label: NOT_GRANTED"
         } else {
             try {
-                "$label: ${readLocalProvenance(client, type, now)}"
+                "$label: ${readLocalProvenance(queries, type, now)}"
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -64,12 +65,12 @@ private suspend fun <T> List<T>.joinToStringSuspend(transform: suspend (T) -> St
     return lines.joinToString("\n\n")
 }
 
-private suspend fun <T : Record> readLocalProvenance(client: HealthConnectClient, type: KClass<T>, now: Instant): String {
+private suspend fun <T : Record> readLocalProvenance(queries: LiveQueries, type: KClass<T>, now: Instant): String {
     val labels = sortedSetOf<String>()
     val seen = mutableSetOf<String>()
     var cursor: String? = null
     repeat(LOCAL_PAGE_LIMIT) {
-        val response = client.readRecords(
+        val response = queries.readPage(
             ReadRecordsRequest(
                 recordType = type,
                 timeRangeFilter = TimeRangeFilter.between(now.minus(LOCAL_DAYS, ChronoUnit.DAYS), now),
