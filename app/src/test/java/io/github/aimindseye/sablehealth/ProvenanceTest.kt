@@ -18,6 +18,19 @@ class ProvenanceTest {
     }
 
     @Test
+    fun modelAliasesAndMissingManufacturerDoNotInventIdentity() {
+        assertEquals("Fitbit Air", Provenance.device(" FITBIT ", " Fitbit Air "))
+        assertEquals("Galaxy Watch Ultra", Provenance.device("Samsung", "Samsung Galaxy Watch Ultra"))
+        assertEquals("Galaxy Watch 7", Provenance.device("Samsung", "Galaxy Watch 7"))
+        assertEquals("Galaxy Watch 7", Provenance.device("Samsung", "Samsung Galaxy Watch7"))
+        assertEquals("COLMI R02", Provenance.device(" COLMI ", " COLMI R02 "))
+        assertEquals("UNKNOWN", Provenance.device(null, "Galaxy Watch Ultra"))
+        assertEquals("MISSING", Provenance.device(" ", " "))
+        assertEquals("UNKNOWN", Provenance.device(" ", "Air"))
+        assertEquals("Fitbit - model unverified", Provenance.device("Fitbit", null))
+    }
+
+    @Test
     fun writerAndCategories() {
         assertEquals("Google Health", Provenance.writer("com.fitbit.FitbitMobile"))
         assertEquals("Google Health", Provenance.writer("com.google.fitbit"))
