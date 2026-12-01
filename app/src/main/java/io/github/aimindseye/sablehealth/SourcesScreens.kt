@@ -119,6 +119,7 @@ internal fun R7aSourceDiagnostics(state: SableAppState) {
         })
         R7aNote(state.discovery.message)
     }
+    if (state.live) ProvenancePanel()
     R7aGroup("Tools") {
         if (state.live) {
             R7aRow("Sleep data diagnostics", action = { state.page = Page.SLEEP_DIAGNOSTICS })
