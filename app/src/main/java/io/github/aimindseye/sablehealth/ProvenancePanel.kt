@@ -13,7 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun ProvenancePanel() {
+internal fun ProvenancePanel(read: suspend (android.content.Context) -> String = ::localProvenance) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var report by remember { mutableStateOf("") }
@@ -26,7 +26,7 @@ internal fun ProvenancePanel() {
                 report = ""
                 scope.launch {
                     try {
-                        report = localProvenance(context)
+                        report = read(context)
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (_: Exception) {

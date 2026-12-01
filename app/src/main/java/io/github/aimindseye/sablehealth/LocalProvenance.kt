@@ -35,15 +35,23 @@ internal suspend fun localProvenance(context: Context): String {
     val client = HealthConnectClient.getOrCreate(context)
     val granted = client.permissionController.getGrantedPermissions()
     val queries = PlatformLiveQueries(client)
-    val now = Instant.now()
-    val metrics = listOf(
-        "Sleep" to SleepSessionRecord::class,
-        "Steps" to StepsRecord::class,
-        "Heart rate" to HeartRateRecord::class,
-        "HRV (RMSSD)" to HeartRateVariabilityRmssdRecord::class,
-        "SpO2" to OxygenSaturationRecord::class,
-        "Resting HR" to RestingHeartRateRecord::class,
-    )
+    return localProvenance(queries, granted, Instant.now())
+}
+
+internal suspend fun localProvenance(
+    queries: LiveQueries,
+    granted: Set<String>,
+    now: Instant,
+): String {
+    val metrics =
+        listOf(
+            "Sleep" to SleepSessionRecord::class,
+            "Steps" to StepsRecord::class,
+            "Heart rate" to HeartRateRecord::class,
+            "HRV (RMSSD)" to HeartRateVariabilityRmssdRecord::class,
+            "SpO2" to OxygenSaturationRecord::class,
+            "Resting HR" to RestingHeartRateRecord::class,
+        )
     return metrics.joinToStringSuspend { (label, type) ->
         if (HealthPermission.getReadPermission(type) !in granted) {
             "$label: NOT_GRANTED"
@@ -65,20 +73,25 @@ private suspend fun <T> List<T>.joinToStringSuspend(transform: suspend (T) -> St
     return lines.joinToString("\n\n")
 }
 
-private suspend fun <T : Record> readLocalProvenance(queries: LiveQueries, type: KClass<T>, now: Instant): String {
+private suspend fun <T : Record> readLocalProvenance(
+    queries: LiveQueries,
+    type: KClass<T>,
+    now: Instant,
+): String {
     val labels = sortedSetOf<String>()
     val seen = mutableSetOf<String>()
     var cursor: String? = null
     repeat(LOCAL_PAGE_LIMIT) {
-        val response = queries.readPage(
-            ReadRecordsRequest(
-                recordType = type,
-                timeRangeFilter = TimeRangeFilter.between(now.minus(LOCAL_DAYS, ChronoUnit.DAYS), now),
-                ascendingOrder = false,
-                pageSize = LOCAL_PAGE_SIZE,
-                pageToken = cursor,
-            ),
-        )
+        val response =
+            queries.readPage(
+                ReadRecordsRequest(
+                    recordType = type,
+                    timeRangeFilter = TimeRangeFilter.between(now.minus(LOCAL_DAYS, ChronoUnit.DAYS), now),
+                    ascendingOrder = false,
+                    pageSize = LOCAL_PAGE_SIZE,
+                    pageToken = cursor,
+                ),
+            )
         check(response.records.size <= LOCAL_PAGE_SIZE)
         response.records.forEach { labels.add(localProvenanceLabel(it.metadata)) }
         val next = response.pageToken
