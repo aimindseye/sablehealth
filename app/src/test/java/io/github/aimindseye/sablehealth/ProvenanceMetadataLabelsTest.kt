@@ -6,6 +6,20 @@ import org.junit.Test
 
 class ProvenanceMetadataLabelsTest {
     @Test
+    fun readableStatusesNeverImplyVerifiedIdentity() {
+        check(provenanceHeaderLabel("Sleep: COMPLETE") == "Sleep · Checked")
+        check(provenanceHeaderLabel("Steps: PARTIAL") == "Steps · Partial (page limit)")
+        check(provenanceHeaderLabel("HRV: READ_ERROR") == "HRV · Read error")
+        check(provenanceHeaderLabel("SpO2: NOT_GRANTED") == "SpO2 · Access not granted")
+        check(provenanceHeaderLabel("Unavailable") == "Unavailable")
+        check(provenanceDetailsLabel("NO_RECORDS") == "No records returned")
+        check(
+            provenanceDetailsLabel("writer=Gadgetbridge device=MISSING type=Ring method=Unknown") ==
+                "Writer: Gadgetbridge\nDevice: Not supplied\nType: Ring\nMethod: Unknown",
+        )
+    }
+
+    @Test
     fun fixedDeviceAndRecordingLabels() {
         val types =
             mapOf(

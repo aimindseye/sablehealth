@@ -24,13 +24,13 @@ class ProvenanceMetricCardsTest {
                 ProvenanceMetricCards("Sleep: COMPLETE\nNO_RECORDS\n\nSteps: PARTIAL\nmetadata")
             }
         }
-        compose.onNodeWithText("NO_RECORDS").assertDoesNotExist()
-        compose.onNodeWithText("Sleep: COMPLETE").performClick()
-        compose.onNodeWithText("NO_RECORDS").assertExists()
-        compose.onNodeWithText("Steps: PARTIAL").performClick()
-        compose.onNodeWithText("NO_RECORDS").assertDoesNotExist()
+        compose.onNodeWithText("No records returned").assertDoesNotExist()
+        compose.onNodeWithText("Sleep · Checked").performClick()
+        compose.onNodeWithText("No records returned").assertExists()
+        compose.onNodeWithText("Steps · Partial (page limit)").performClick()
+        compose.onNodeWithText("No records returned").assertDoesNotExist()
         compose.onNodeWithText("metadata").assertExists()
-        compose.onNodeWithText("Steps: PARTIAL").performClick()
+        compose.onNodeWithText("Steps · Partial (page limit)").performClick()
         compose.onNodeWithText("metadata").assertDoesNotExist()
     }
 }

@@ -17,7 +17,7 @@ internal fun ProvenancePanel(read: suspend (android.content.Context) -> String =
     var report by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     R7aGroup("Wearable provenance") {
-        R7aNote("Read-only, last 7 days. Writer is not proof of wearable identity.")
+        R7aNote("Read-only, last 7 days. A checked query does not prove wearable identity.")
         R7aRow("Inspect device metadata", detail = if (busy) "Reading…" else "Local only", action = {
             if (!busy) {
                 busy = true
