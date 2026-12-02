@@ -21,14 +21,16 @@ internal fun provenanceSections(report: String): List<Pair<String, String>> =
 @Composable
 internal fun ProvenanceMetricCards(report: String) {
     var expanded by remember(report) { mutableStateOf<String?>(null) }
-    provenanceSections(report).forEach { (header, details) ->
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(4.dp)) {
-                if (details.isBlank()) {
-                    Text(header)
-                } else {
-                    TextButton(onClick = { expanded = if (expanded == header) null else header }) { Text(header) }
-                    if (expanded == header) SelectionContainer { Text(details) }
+    Column(Modifier.fillMaxWidth()) {
+        provenanceSections(report).forEach { (header, details) ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(4.dp)) {
+                    if (details.isBlank()) {
+                        Text(header)
+                    } else {
+                        TextButton(onClick = { expanded = if (expanded == header) null else header }) { Text(header) }
+                        if (expanded == header) SelectionContainer { Text(details) }
+                    }
                 }
             }
         }
