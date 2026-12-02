@@ -33,8 +33,8 @@ object M3SourcePolicy {
         writers: Set<String>,
         mappings: Map<String, String>,
         deviceLabel: String? = null,
-    ): String {
-        return when (writers.size) {
+    ): String =
+        when (writers.size) {
             0 -> "Writer unknown"
             1 -> {
                 val writer = writers.single()
@@ -43,7 +43,6 @@ object M3SourcePolicy {
             }
             else -> "Multiple sources"
         }
-    }
 
     fun accepts(
         expected: Set<String>,
