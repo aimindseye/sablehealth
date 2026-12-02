@@ -42,7 +42,7 @@ class ProvenancePanelCoverageTest {
             pending.complete(Unit)
         }
         compose.waitForIdle()
-        compose.onNodeWithText("Steps: COMPLETE").assertExists()
+        compose.onNodeWithText("Steps · Checked").assertExists()
         compose.onNodeWithText("Inspect device metadata").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Health Connect unavailable or access not granted").assertExists()
