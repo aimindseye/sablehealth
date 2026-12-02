@@ -34,11 +34,15 @@ object M3SourcePolicy {
         mappings: Map<String, String>,
         deviceLabel: String? = null,
     ): String {
-        if (writers.isEmpty()) return "Writer unknown"
-        val writer = writers.singleOrNull() ?: return "Multiple sources"
-        // Record-level metadata takes precedence over app-wide owner mappings.
-        if (!deviceLabel.isNullOrBlank()) return deviceLabel
-        return mappings[writer] ?: writerName(writer)
+        return when (writers.size) {
+            0 -> "Writer unknown"
+            1 -> {
+                val writer = writers.single()
+                // Record-level metadata takes precedence over app-wide owner mappings.
+                deviceLabel?.takeIf { it.isNotBlank() } ?: mappings[writer] ?: writerName(writer)
+            }
+            else -> "Multiple sources"
+        }
     }
 
     fun accepts(
