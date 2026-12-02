@@ -1,7 +1,5 @@
 package io.github.aimindseye.sablehealth
 
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +35,6 @@ internal fun ProvenancePanel(read: suspend (android.content.Context) -> String =
                 }
             }
         })
-        if (report.isNotEmpty()) SelectionContainer { Text(report) }
+        if (report.isNotEmpty()) ProvenanceMetricCards(report)
     }
 }

@@ -26,8 +26,9 @@ internal fun localProvenanceLabel(metadata: Metadata): String {
     val device = metadata.device
     val writer = Provenance.writer(metadata.dataOrigin.packageName)
     val name = Provenance.device(device?.manufacturer, device?.model)
-    val type = device?.type?.toString() ?: "MISSING"
-    return "writer=$writer device=$name type=$type method=${metadata.recordingMethod}"
+    val type = provenanceDeviceType(device?.type)
+    val method = provenanceRecordingMethod(metadata.recordingMethod)
+    return "writer=$writer device=$name type=$type method=$method"
 }
 
 internal suspend fun localProvenance(context: Context): String {
