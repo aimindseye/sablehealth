@@ -106,6 +106,7 @@ private fun M3MappingDialog(
     M3Dialog("Identify wearables", close) {
         val writer = selected
         R7aNote("Only map an app if it represents one known wearable. An app name alone is not device proof.")
+        R7aNote("Reported device metadata takes priority. A mapping never verifies a physical device.")
         if (writer == null) {
             state.knownWriters().forEach { candidate ->
                 R7aRow(

@@ -45,6 +45,10 @@ class M3UiTest {
             }
         }
         row("Identify wearables")
+        compose
+            .onNodeWithText("Reported device metadata takes priority.", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
         row("Gadgetbridge")
         row("COLMI R02")
         row("Google Health")

@@ -22,7 +22,7 @@ object M3SourcePolicy {
     fun writerName(writer: String): String =
         when (writer) {
             "nodomain.freeyourgadget.gadgetbridge", "com.espruino.gadgetbridge.banglejs" -> "Gadgetbridge"
-            "com.fitbit.FitbitMobile" -> "Google Health"
+            "com.fitbit.FitbitMobile", "com.google.fitbit" -> "Google Health"
             "io.github.aimindseye.sablehealthbridge" -> "Sable Health Bridge"
             "com.sec.android.app.shealth" -> "Samsung Health"
             "" -> "Writer unknown"
@@ -34,14 +34,11 @@ object M3SourcePolicy {
         mappings: Map<String, String>,
         deviceLabel: String? = null,
     ): String {
-        val writer = writers.singleOrNull()
-        if (writer != null && writer !in mappings && !deviceLabel.isNullOrBlank()) return deviceLabel
-        val labels = writers.map { writer -> mappings[writer] ?: writerName(writer) }.distinct()
-        return when (labels.size) {
-            0 -> "Writer unknown"
-            1 -> labels.single()
-            else -> "Multiple sources"
-        }
+        if (writers.isEmpty()) return "Writer unknown"
+        val writer = writers.singleOrNull() ?: return "Multiple sources"
+        // Record-level metadata takes precedence over app-wide owner mappings.
+        if (!deviceLabel.isNullOrBlank()) return deviceLabel
+        return mappings[writer] ?: writerName(writer)
     }
 
     fun accepts(

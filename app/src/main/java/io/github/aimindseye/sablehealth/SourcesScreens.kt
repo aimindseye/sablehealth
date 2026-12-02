@@ -45,7 +45,11 @@ internal fun SourcesPage(state: SableAppState) {
         R7aRule()
         R7aRow("Check data availability", action = { state.openCoverage() })
         R7aRule()
-        R7aRow("Sync diagnostics", action = { state.page = Page.SOURCE_DIAGNOSTICS })
+        R7aRow(
+            "Sync diagnostics",
+            detail = "Wearable provenance and coverage",
+            action = { state.page = Page.SOURCE_DIAGNOSTICS },
+        )
     }
     R7aNote("Private · Read-only · Local data")
 }
