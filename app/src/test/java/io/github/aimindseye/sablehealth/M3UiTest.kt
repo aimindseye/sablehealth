@@ -113,6 +113,20 @@ class M3UiTest {
         compose.onNodeWithText("Overlapping sessions excluded: 1").assertIsDisplayed()
     }
 
+    @Test
+    fun companionExplainsAuthorizationBoundary() {
+        val state = fixture()
+        compose.setContent {
+            MaterialTheme {
+                Column(Modifier.verticalScroll(rememberScrollState())) { R7aCompanionPage(state) }
+            }
+        }
+        compose
+            .onNodeWithText("Manage Google cloud authorization in Sable Health Bridge.", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
     private fun fixture(): SableAppState {
         val prefs = compose.activity.getSharedPreferences("m3-ui", Context.MODE_PRIVATE)
         prefs.edit().clear().commit()

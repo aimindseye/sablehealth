@@ -19,6 +19,8 @@ data class M3ReadPlan(
 object M3SourcePolicy {
     val wearableNames = listOf("Fitbit Air", "COLMI R02", "Galaxy Watch Ultra", "Galaxy Watch7")
 
+    fun googleWriterObserved(writers: Set<String>): Boolean = writers.any { it == "com.fitbit.FitbitMobile" || it == "com.google.fitbit" }
+
     fun writerName(writer: String): String =
         when (writer) {
             "nodomain.freeyourgadget.gadgetbridge", "com.espruino.gadgetbridge.banglejs" -> "Gadgetbridge"

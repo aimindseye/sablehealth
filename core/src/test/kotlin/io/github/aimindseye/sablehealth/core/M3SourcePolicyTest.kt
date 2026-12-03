@@ -49,6 +49,15 @@ class M3SourcePolicyTest {
     }
 
     @Test
+    fun googleWriterDetectionDoesNotConfuseBridgeWithGoogleExport() {
+        check(M3SourcePolicy.googleWriterObserved(setOf("com.fitbit.FitbitMobile")))
+        check(M3SourcePolicy.googleWriterObserved(setOf("com.google.fitbit")))
+        check(!M3SourcePolicy.googleWriterObserved(setOf("io.github.aimindseye.sablehealthbridge")))
+        check(!M3SourcePolicy.googleWriterObserved(emptySet()))
+        check(!M3SourcePolicy.googleWriterObserved(setOf("com.sec.android.app.shealth")))
+    }
+
+    @Test
     fun filteredAggregatesRejectUnattributedOrForeignValues() {
         check(M3SourcePolicy.accepts(emptySet(), emptySet()))
         check(M3SourcePolicy.accepts(setOf("a", "b"), setOf("a")))
