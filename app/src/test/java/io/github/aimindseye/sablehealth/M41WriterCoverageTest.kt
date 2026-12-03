@@ -94,8 +94,10 @@ class M41WriterCoverageTest {
         } else {
             positive.assertDoesNotExist()
             assertTrue(
-                compose.onAllNodesWithText("unverified", substring = true, ignoreCase = true)
-                    .fetchSemanticsNodes().isNotEmpty(),
+                compose
+                    .onAllNodesWithText("unverified", substring = true, ignoreCase = true)
+                    .fetchSemanticsNodes()
+                    .isNotEmpty(),
             )
         }
     }
