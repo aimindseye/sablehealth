@@ -19,7 +19,9 @@ data class M3ReadPlan(
 object M3SourcePolicy {
     val wearableNames = listOf("Fitbit Air", "COLMI R02", "Galaxy Watch Ultra", "Galaxy Watch7")
 
-    fun googleWriterObserved(writers: Set<String>): Boolean = writers.any { it == "com.fitbit.FitbitMobile" || it == "com.google.fitbit" }
+    private val googleWriters = setOf("com.fitbit.FitbitMobile", "com.google.fitbit")
+
+    fun googleWriterObserved(writers: Collection<String>): Boolean = writers.any { it in googleWriters }
 
     fun writerName(writer: String): String =
         when (writer) {

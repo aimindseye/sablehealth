@@ -52,6 +52,10 @@ class M3SourcePolicyTest {
     fun googleWriterDetectionDoesNotConfuseBridgeWithGoogleExport() {
         check(M3SourcePolicy.googleWriterObserved(setOf("com.fitbit.FitbitMobile")))
         check(M3SourcePolicy.googleWriterObserved(setOf("com.google.fitbit")))
+        check(M3SourcePolicy.googleWriterObserved(listOf("com.google.fitbit")))
+        check(M3SourcePolicy.googleWriterObserved(listOf("com.fitbit.FitbitMobile")))
+        check(!M3SourcePolicy.googleWriterObserved(emptyList()))
+        check(!M3SourcePolicy.googleWriterObserved(listOf("io.github.aimindseye.sablehealthbridge")))
         check(!M3SourcePolicy.googleWriterObserved(setOf("io.github.aimindseye.sablehealthbridge")))
         check(!M3SourcePolicy.googleWriterObserved(emptySet()))
         check(!M3SourcePolicy.googleWriterObserved(setOf("com.sec.android.app.shealth")))
