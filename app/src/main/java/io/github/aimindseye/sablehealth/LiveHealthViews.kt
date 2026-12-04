@@ -55,7 +55,7 @@ internal fun LiveHealthPage(
     showRefresh: Boolean = true,
 ) {
     if (showRefresh) LiveRefreshRow(state)
-    val snapshot = state.liveHealth.snapshot
+    val snapshot = m6DisplaySnapshot(state)
     if (snapshot == null) {
         M5LoadingLocalHealth(state)
         return
@@ -165,6 +165,7 @@ private fun LiveWidget(
             ) {
                 Text("Local · cloud summary unavailable", style = MaterialTheme.typography.labelSmall)
             }
+            widgetMetric(widget)?.let { M6LocalNote(state, snapshot, it) }
             WidgetGraphic(state, snapshot, widget, state.dashboard.styleFor(widget))
         } else {
             M5CloudReading(cloud)
@@ -251,7 +252,7 @@ internal fun LiveMetricValue(
             series?.status == LiveStatus.AVAILABLE -> "No record today"
             else -> series?.status?.label ?: "Not loaded"
         }
-    val sourceDetail = if (point == null) detail else "${m3SourceLabel(point.writers, point.deviceLabel)} · $detail"
+    val sourceDetail = if (point == null) detail else "${m6ReadingSource(point)} · $detail"
     Text(sourceDetail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     if (point != null && series?.status == LiveStatus.PARTIAL) {
         Text("Partial history", style = MaterialTheme.typography.labelSmall)

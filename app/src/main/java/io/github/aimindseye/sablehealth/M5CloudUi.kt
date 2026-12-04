@@ -17,6 +17,7 @@ import io.github.aimindseye.sablehealth.core.LiveMetric
 import io.github.aimindseye.sablehealth.core.M53StepHistory
 import io.github.aimindseye.sablehealth.core.M5CloudRow
 import io.github.aimindseye.sablehealth.core.M5CloudSteps
+import io.github.aimindseye.sablehealth.core.M6ActivityRow
 import io.github.aimindseye.sablehealth.core.m53SelectSteps
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
@@ -26,6 +27,7 @@ import java.time.ZoneId
 private const val SUMMARY_POLL_MS = 30_000L
 internal val LocalM5CloudSteps = compositionLocalOf<M5CloudSteps?> { null }
 internal val LocalM5CloudActive = compositionLocalOf { false }
+internal val LocalM6Activity = compositionLocalOf<List<M6ActivityRow>> { emptyList() }
 
 /** Real foreground entry point only; synthetic UI fixtures use the composition-local default. */
 @Composable
@@ -37,17 +39,20 @@ internal fun M5CloudContent(
     val context = LocalContext.current
     val allowed = foreground && state.live
     var steps by remember(allowed, context) { mutableStateOf<M5CloudSteps?>(null) }
+    var activity by remember(allowed, context) { mutableStateOf<List<M6ActivityRow>>(emptyList()) }
     LaunchedEffect(allowed, context, state.liveRefreshVersion) {
         steps = null
+        activity = emptyList()
         while (allowed) {
-            steps = null
             steps = readM5CloudSteps(context)
+            activity = readM6Activity(context)
             delay(SUMMARY_POLL_MS)
         }
     }
     CompositionLocalProvider(
         LocalM5CloudSteps provides if (allowed) steps else null,
         LocalM5CloudActive provides allowed,
+        LocalM6Activity provides if (allowed) activity else emptyList(),
         content = content,
     )
 }

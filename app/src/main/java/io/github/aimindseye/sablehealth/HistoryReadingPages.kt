@@ -100,7 +100,7 @@ private fun ReadingRows(
             pair.forEach { reading ->
                 val value =
                     reading.point?.let {
-                        val source = m3SourceLabel(it.writers, it.deviceLabel)
+                        val source = m6ReadingSource(it)
                         "${displayValue(metric, it)} · $source"
                     } ?: "No record"
                 FocusButton(
@@ -131,7 +131,7 @@ private fun ReadingDetails(
                     R7aNote("No record")
                 } else {
                     Text(displayValue(metric, point), style = MaterialTheme.typography.titleMedium)
-                    R7aNote("Source: ${m3SourceLabel(point.writers, point.deviceLabel)}")
+                    R7aNote("Source: ${m6ReadingSource(point)}")
                     point.deviceLabel?.let { R7aNote("Reported device: $it") }
                     R7aNote(observation(point, zone))
                     R7aNote("Timestamp: ${point.observedAt?.atZone(zone) ?: "Not recorded"}")

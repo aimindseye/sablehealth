@@ -14,22 +14,22 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-private const val BRIDGE_PACKAGE = "io.github.aimindseye.sablehealthbridge"
-private const val SUMMARY_AUTHORITY = "$BRIDGE_PACKAGE.cloudsummary"
+internal const val BRIDGE_PACKAGE = "io.github.aimindseye.sablehealthbridge"
+internal const val SUMMARY_AUTHORITY = "$BRIDGE_PACKAGE.cloudsummary"
 private const val SUMMARY_URI = "content://$SUMMARY_AUTHORITY/v1/steps"
 private const val MAX_ROWS = 7
-private const val COLUMN_SCHEMA = 0
-private const val COLUMN_METRIC = 1
-private const val COLUMN_DATE = 2
-private const val COLUMN_ZONE = 3
-private const val COLUMN_POLICY = 4
-private const val COLUMN_UNIT = 5
-private const val COLUMN_RETRIEVED = 6
-private const val COLUMN_VALUE = 7
-private const val COLUMN_FRESHNESS = 8
-private const val COLUMN_STATUS = 9
-private const val COLUMN_LAST_SUCCESS = 10
-private val summaryColumns =
+internal const val COLUMN_SCHEMA = 0
+internal const val COLUMN_METRIC = 1
+internal const val COLUMN_DATE = 2
+internal const val COLUMN_ZONE = 3
+internal const val COLUMN_POLICY = 4
+internal const val COLUMN_UNIT = 5
+internal const val COLUMN_RETRIEVED = 6
+internal const val COLUMN_VALUE = 7
+internal const val COLUMN_FRESHNESS = 8
+internal const val COLUMN_STATUS = 9
+internal const val COLUMN_LAST_SUCCESS = 10
+internal val summaryColumns =
     listOf(
         "schema_version",
         "metric",
@@ -99,7 +99,7 @@ private fun m5CloudRow(cursor: Cursor): M5CloudRow {
     )
 }
 
-private fun Cursor.m5String(index: Int): String {
+internal fun Cursor.m5String(index: Int): String {
     require(getType(index) == Cursor.FIELD_TYPE_STRING)
     return getString(index)
 }
