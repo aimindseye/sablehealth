@@ -18,6 +18,17 @@ private const val BRIDGE_PACKAGE = "io.github.aimindseye.sablehealthbridge"
 private const val SUMMARY_AUTHORITY = "$BRIDGE_PACKAGE.cloudsummary"
 private const val SUMMARY_URI = "content://$SUMMARY_AUTHORITY/v1/steps"
 private const val MAX_ROWS = 7
+private const val COLUMN_SCHEMA = 0
+private const val COLUMN_METRIC = 1
+private const val COLUMN_DATE = 2
+private const val COLUMN_ZONE = 3
+private const val COLUMN_POLICY = 4
+private const val COLUMN_UNIT = 5
+private const val COLUMN_RETRIEVED = 6
+private const val COLUMN_VALUE = 7
+private const val COLUMN_FRESHNESS = 8
+private const val COLUMN_STATUS = 9
+private const val COLUMN_LAST_SUCCESS = 10
 private val summaryColumns =
     listOf(
         "schema_version",
@@ -70,21 +81,21 @@ internal fun decodeM5CloudCursor(
 }
 
 private fun m5CloudRow(cursor: Cursor): M5CloudRow {
-    require(cursor.getType(0) == Cursor.FIELD_TYPE_INTEGER && cursor.getLong(0) == 1L)
-    require(cursor.getType(7) in setOf(Cursor.FIELD_TYPE_NULL, Cursor.FIELD_TYPE_INTEGER))
-    require(cursor.getType(10) == Cursor.FIELD_TYPE_INTEGER)
+    require(cursor.getType(COLUMN_SCHEMA) == Cursor.FIELD_TYPE_INTEGER && cursor.getLong(COLUMN_SCHEMA) == 1L)
+    require(cursor.getType(COLUMN_VALUE) in setOf(Cursor.FIELD_TYPE_NULL, Cursor.FIELD_TYPE_INTEGER))
+    require(cursor.getType(COLUMN_LAST_SUCCESS) == Cursor.FIELD_TYPE_INTEGER)
     return M5CloudRow(
         schema = 1,
-        metric = cursor.m5String(1),
-        day = LocalDate.parse(cursor.m5String(2)),
-        zone = cursor.m5String(3),
-        policy = cursor.m5String(4),
-        unit = cursor.m5String(5),
-        retrieved = Instant.parse(cursor.m5String(6)),
-        count = if (cursor.isNull(7)) null else cursor.getLong(7),
-        freshness = cursor.m5String(8),
-        status = cursor.m5String(9),
-        lastSuccess = cursor.getLong(10),
+        metric = cursor.m5String(COLUMN_METRIC),
+        day = LocalDate.parse(cursor.m5String(COLUMN_DATE)),
+        zone = cursor.m5String(COLUMN_ZONE),
+        policy = cursor.m5String(COLUMN_POLICY),
+        unit = cursor.m5String(COLUMN_UNIT),
+        retrieved = Instant.parse(cursor.m5String(COLUMN_RETRIEVED)),
+        count = if (cursor.isNull(COLUMN_VALUE)) null else cursor.getLong(COLUMN_VALUE),
+        freshness = cursor.m5String(COLUMN_FRESHNESS),
+        status = cursor.m5String(COLUMN_STATUS),
+        lastSuccess = cursor.getLong(COLUMN_LAST_SUCCESS),
     )
 }
 
