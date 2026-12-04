@@ -102,7 +102,7 @@ class M6ActivityProviderTest {
         val now = Instant.parse("2026-12-04T12:00:00Z")
         return MatrixCursor(summaryColumns.toTypedArray()).apply {
             addRow(
-                arrayOf(
+                arrayOf<Any?>(
                     2,
                     "distance",
                     "2026-12-04",
