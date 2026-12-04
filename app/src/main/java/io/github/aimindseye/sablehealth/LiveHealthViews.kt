@@ -161,7 +161,7 @@ private fun LiveWidget(
             WidgetReading(snapshot, widget)
             if (widget == DashboardWidget.STEPS &&
                 LocalM5CloudActive.current &&
-                state.m3.plan().origins(LiveMetric.STEPS).isEmpty()
+                m5AutomaticSteps(state)
             ) {
                 Text("Local · cloud summary unavailable", style = MaterialTheme.typography.labelSmall)
             }
