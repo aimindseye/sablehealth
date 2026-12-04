@@ -1,45 +1,19 @@
 package io.github.aimindseye.sablehealth
 
 import android.content.Context
-import android.content.pm.PackageManager
 import android.database.Cursor
-import android.net.Uri
 import io.github.aimindseye.sablehealth.core.M6ActivityMetric
 import io.github.aimindseye.sablehealth.core.M6ActivityRow
 import io.github.aimindseye.sablehealth.core.M6_CLOUD_POLICY
 import io.github.aimindseye.sablehealth.core.M6_MAX_ROWS
 import io.github.aimindseye.sablehealth.core.m6ValidateActivity
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 
 private const val ACTIVITY_SCHEMA = 2L
 
-/** Existing signed Bridge authority, fixed versioned path. Old Bridge versions safely return no summaries. */
 internal suspend fun readM6Activity(context: Context): List<M6ActivityRow> =
-    withContext(Dispatchers.IO) {
-        try {
-            val pm = context.packageManager
-            val provider = pm.resolveContentProvider(SUMMARY_AUTHORITY, 0)
-            if (provider?.packageName != BRIDGE_PACKAGE ||
-                pm.checkSignatures(context.packageName, BRIDGE_PACKAGE) != PackageManager.SIGNATURE_MATCH
-            ) {
-                emptyList()
-            } else {
-                val uri = Uri.parse("content://$SUMMARY_AUTHORITY/v2/activity")
-                context.contentResolver
-                    .query(uri, null, null, null, null)
-                    ?.use(::decodeM6Activity)
-                    .orEmpty()
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }
+    readSignedSummary(context, CloudSummaryRoute.ACTIVITY, ::decodeM6Activity)
 
 internal fun decodeM6Activity(cursor: Cursor): List<M6ActivityRow> {
     require(cursor.columnNames.toList() == summaryColumns && cursor.count in 0..M6_MAX_ROWS)

@@ -89,6 +89,7 @@ private fun HistoryDetail(
         else -> {
             M53LocalStepNote(state, metric)
             M6LocalNote(state, snapshot, metric)
+            M7RecoveryDetail(snapshot, metric)
             HistoryPanel(state, snapshot, metrics, metric, inlineMethods)
         }
     }

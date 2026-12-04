@@ -51,6 +51,6 @@ internal fun observation(
         point.writers
             .sorted()
             .joinToString()
-            .ifEmpty { "Writer unknown" }
+            .ifEmpty { point.summaryLabel ?: "Writer unknown" }
     return "$date · $writers"
 }

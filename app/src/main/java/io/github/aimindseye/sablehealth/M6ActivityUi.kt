@@ -10,6 +10,7 @@ import io.github.aimindseye.sablehealth.core.LiveSnapshot
 import io.github.aimindseye.sablehealth.core.LiveWindow
 import io.github.aimindseye.sablehealth.core.M6ActivityMetric
 import io.github.aimindseye.sablehealth.core.m6ProjectActivity
+import io.github.aimindseye.sablehealth.core.m7ProjectRecovery
 import java.time.Instant
 import java.time.ZoneId
 
@@ -17,7 +18,9 @@ import java.time.ZoneId
 internal fun m6DisplaySnapshot(state: SableAppState): LiveSnapshot? {
     val local = state.liveHealth.snapshot ?: return null
     val window = LiveWindow(Instant.now(), ZoneId.systemDefault())
-    return m6ProjectActivity(local, LocalM6Activity.current, state.m3.plan(), window)
+    val plan = state.m3.plan()
+    val activity = m6ProjectActivity(local, LocalM6Activity.current, plan, window)
+    return m7ProjectRecovery(activity, LocalM7Recovery.current, plan, window)
 }
 
 @Composable
@@ -44,7 +47,7 @@ internal fun M6LocalNote(
     snapshot: LiveSnapshot,
     metric: LiveMetric,
 ) {
-    val supported = M6ActivityMetric.entries.any { it.metric == metric }
+    val supported = M6ActivityMetric.entries.any { it.metric == metric } || m7IsRecoveryMetric(metric)
     val plan = state.m3.plan()
     val eligible = supported && plan.origins(metric).isEmpty()
     if (LocalM5CloudActive.current && eligible && m6SeriesSource(snapshot.metrics[metric]) == null) {

@@ -87,6 +87,7 @@ internal fun M31SleepMethodsDialog(
             M2SleepDetails(session)
             R7aNote("Recorded stages (if exported)")
             R6SleepJournal(session, snapshot.window.zone)
+            M7SleepRecovery(snapshot, snapshot.window.day(session.end))
         }
         R7aNote("Sleep history · ${state.r6.period(Section.SLEEP)} days")
         CompactHistoryMethods(state, snapshot, LiveMetric.SLEEP_DURATION)

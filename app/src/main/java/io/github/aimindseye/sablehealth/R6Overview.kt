@@ -182,7 +182,7 @@ private fun OverviewReading(
     rowHeight: Dp,
 ) {
     Text(
-        metric.label,
+        m7MetricTitle(snapshot, metric),
         style = MaterialTheme.typography.labelMedium,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -206,7 +206,7 @@ private fun OverviewReading(
                 series?.status == LiveStatus.PARTIAL -> "${point.day} · partial"
                 else -> point.observedAt?.let { localTime(it, snapshot.window.zone) } ?: point.day.toString()
             }
-        val sourceDetail = if (point == null) detail else "${m6ReadingSource(point)} · $detail"
+        val sourceDetail = if (point == null) detail else m7ReadingDetail(point, detail)
         Text(sourceDetail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     } else {
         val values = history.dropLast(1).mapNotNull { it?.value }

@@ -18,6 +18,7 @@ import io.github.aimindseye.sablehealth.core.M53StepHistory
 import io.github.aimindseye.sablehealth.core.M5CloudRow
 import io.github.aimindseye.sablehealth.core.M5CloudSteps
 import io.github.aimindseye.sablehealth.core.M6ActivityRow
+import io.github.aimindseye.sablehealth.core.M7RecoveryRow
 import io.github.aimindseye.sablehealth.core.m53SelectSteps
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
@@ -40,12 +41,15 @@ internal fun M5CloudContent(
     val allowed = foreground && state.live
     var steps by remember(allowed, context) { mutableStateOf<M5CloudSteps?>(null) }
     var activity by remember(allowed, context) { mutableStateOf<List<M6ActivityRow>>(emptyList()) }
+    var recovery by remember(allowed, context) { mutableStateOf<List<M7RecoveryRow>>(emptyList()) }
     LaunchedEffect(allowed, context, state.liveRefreshVersion) {
         steps = null
         activity = emptyList()
+        recovery = emptyList()
         while (allowed) {
             steps = readM5CloudSteps(context)
             activity = readM6Activity(context)
+            recovery = readM7Recovery(context)
             delay(SUMMARY_POLL_MS)
         }
     }
@@ -53,6 +57,7 @@ internal fun M5CloudContent(
         LocalM5CloudSteps provides if (allowed) steps else null,
         LocalM5CloudActive provides allowed,
         LocalM6Activity provides if (allowed) activity else emptyList(),
+        LocalM7Recovery provides if (allowed) recovery else emptyList(),
         content = content,
     )
 }

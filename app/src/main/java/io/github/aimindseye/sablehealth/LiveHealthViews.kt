@@ -153,7 +153,7 @@ private fun LiveWidget(
         arrangement = if (minimumHeight > 0.dp) Arrangement.SpaceEvenly else Arrangement.spacedBy(2.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(widgetTitle(widget), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+            Text(m7WidgetTitle(snapshot, widget), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
             if (hero) LiveWidgetIcon(widget)
         }
         val cloud = if (widget == DashboardWidget.STEPS) m5TodaySteps(state) else null
@@ -252,7 +252,7 @@ internal fun LiveMetricValue(
             series?.status == LiveStatus.AVAILABLE -> "No record today"
             else -> series?.status?.label ?: "Not loaded"
         }
-    val sourceDetail = if (point == null) detail else "${m6ReadingSource(point)} · $detail"
+    val sourceDetail = if (point == null) detail else m7ReadingDetail(point, detail)
     Text(sourceDetail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     if (point != null && series?.status == LiveStatus.PARTIAL) {
         Text("Partial history", style = MaterialTheme.typography.labelSmall)
