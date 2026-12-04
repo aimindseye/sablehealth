@@ -1,7 +1,10 @@
 package io.github.aimindseye.sablehealth
 
+import android.content.Context
 import android.database.MatrixCursor
+import androidx.test.core.app.ApplicationProvider
 import io.github.aimindseye.sablehealth.core.M6ActivityMetric
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,6 +35,13 @@ class M6ActivityReaderTest {
         MatrixCursor(summaryColumns.toTypedArray()).use { cursor ->
             rows.forEach { cursor.addRow(it) }
             decodeM6Activity(cursor)
+        }
+
+    @Test
+    fun missingBridgeReturnsNoCloudActivity() =
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            check(readM6Activity(context).isEmpty())
         }
 
     @Test
