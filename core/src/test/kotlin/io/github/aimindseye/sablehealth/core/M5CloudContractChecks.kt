@@ -21,7 +21,9 @@ internal fun m5CloudContractChecks() {
             "COMPLETE",
             now.toEpochMilli(),
         )
+
     fun qualify(vararg rows: M5CloudRow) = m5QualifiedSteps(rows.toList(), now, zone)
+
     check(qualify(row).today(today)?.count == 42L)
     check(qualify(row.copy(count = 0)).today(today)?.count == 0L)
     check(qualify().rows.isEmpty())
