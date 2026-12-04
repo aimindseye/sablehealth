@@ -43,6 +43,7 @@ data class LivePoint(
     val observedAt: Instant?,
     val writers: Set<String>,
     val deviceLabel: String? = null,
+    val summaryLabel: String? = null,
 )
 
 data class LiveSeries(

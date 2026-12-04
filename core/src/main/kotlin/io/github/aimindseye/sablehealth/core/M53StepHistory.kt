@@ -12,7 +12,13 @@ data class M53StepHistory(
     fun points(days: List<LocalDate>): List<LivePoint?> =
         days.map { day ->
             rows.firstOrNull { it.day == day }?.let { row ->
-                LivePoint(day, requireNotNull(row.count).toDouble(), null, emptySet())
+                LivePoint(
+                    day,
+                    requireNotNull(row.count).toDouble(),
+                    null,
+                    emptySet(),
+                    summaryLabel = "Google Health · reconciled",
+                )
             }
         }
 }
@@ -26,8 +32,8 @@ fun m53SelectSteps(
 ): M53StepHistory? {
     if (!automatic || summary == null) return null
     val qualified = m5QualifiedSteps(summary.rows, now, zone)
-    val current = qualified.today(now.atZone(zone).toLocalDate()) ?: return null
-    return M53StepHistory(current, qualified.rows)
+    val current = qualified.today(now.atZone(zone).toLocalDate())
+    return current?.let { M53StepHistory(it, qualified.rows) }
 }
 
 fun m53DeviceLabel(

@@ -122,7 +122,7 @@ class M3UiTest {
             }
         }
         compose
-            .onNodeWithText("Manage Google cloud authorization in Sable Health Bridge.", substring = true)
+            .onNodeWithText("Manage Google cloud access in Bridge.", substring = true)
             .performScrollTo()
             .assertIsDisplayed()
     }

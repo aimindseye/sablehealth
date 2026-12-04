@@ -78,7 +78,7 @@ internal fun M53CloudDetail(
             R6Choice("Graph type", state.r6.chart(metric).label, options.map { it.label }, { label ->
                 state.r6.chooseChart(metric, options.first { it.label == label })
             })
-            R6HistoryChart(days, points, metric, state.r6.chart(metric), sourceLabel = CLOUD_LABEL)
+            R6HistoryChart(days, points, metric, state.r6.chart(metric))
         } else {
             M5CloudHistory(state)
         }

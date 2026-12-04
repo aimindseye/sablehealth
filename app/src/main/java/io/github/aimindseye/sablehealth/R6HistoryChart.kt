@@ -70,7 +70,6 @@ internal fun R6HistoryChart(
     points: List<LivePoint?>,
     metric: LiveMetric,
     kind: ChartKind,
-    sourceLabel: String? = null,
     options: (@Composable () -> Unit)? = null,
 ) {
     var selected by remember(metric, days) { mutableIntStateOf(days.lastIndex) }
@@ -94,7 +93,7 @@ internal fun R6HistoryChart(
                         if (point == null) {
                             dateLabel
                         } else {
-                            "$dateLabel · ${sourceLabel ?: m3SourceLabel(point.writers, point.deviceLabel)}"
+                            "$dateLabel · ${point.summaryLabel ?: m3SourceLabel(point.writers, point.deviceLabel)}"
                         }
                     Text(
                         source,
