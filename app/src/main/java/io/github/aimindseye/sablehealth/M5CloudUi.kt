@@ -1,0 +1,86 @@
+package io.github.aimindseye.sablehealth
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import io.github.aimindseye.sablehealth.core.LiveMetric
+import io.github.aimindseye.sablehealth.core.M5CloudRow
+import io.github.aimindseye.sablehealth.core.M5CloudSteps
+import kotlinx.coroutines.delay
+import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.ZoneId
+
+private const val SUMMARY_POLL_MS = 30_000L
+internal val LocalM5CloudSteps = compositionLocalOf<M5CloudSteps?> { null }
+internal val LocalM5CloudActive = compositionLocalOf { false }
+
+/** Real foreground entry point only; synthetic UI fixtures use the composition-local default. */
+@Composable
+internal fun M5CloudContent(
+    state: SableAppState,
+    foreground: Boolean,
+    content: @Composable () -> Unit,
+) {
+    val context = LocalContext.current
+    val allowed = foreground && state.live
+    var steps by remember(allowed, context) { mutableStateOf<M5CloudSteps?>(null) }
+    LaunchedEffect(allowed, context, state.liveRefreshVersion) {
+        steps = null
+        while (allowed) {
+            steps = null
+            steps = readM5CloudSteps(context)
+            delay(SUMMARY_POLL_MS)
+        }
+    }
+    CompositionLocalProvider(
+        LocalM5CloudSteps provides if (allowed) steps else null,
+        LocalM5CloudActive provides allowed,
+        content = content,
+    )
+}
+
+@Composable
+internal fun m5TodaySteps(state: SableAppState): M5CloudRow? =
+    if (state.m3.plan().origins(LiveMetric.STEPS).isEmpty()) {
+        LocalM5CloudSteps.current?.today(LocalDate.now(ZoneId.systemDefault()))
+    } else {
+        null
+    }
+
+@Composable
+internal fun M5CloudReading(row: M5CloudRow) {
+    Text(
+        NumberFormat.getIntegerInstance().format(requireNotNull(row.count)),
+        Modifier.testTag("m5-cloud-steps-value"),
+        style = MaterialTheme.typography.headlineSmall,
+    )
+    Text("Google Health · reconciled", style = MaterialTheme.typography.labelSmall)
+    Text("Updated ${localTime(row.retrieved, ZoneId.of(row.zone))}", style = MaterialTheme.typography.labelSmall)
+}
+
+/** Cloud and local histories remain visibly separate. Never sum them or invent hourly points. */
+@Composable
+internal fun M5CloudHistory(state: SableAppState) {
+    val rows = LocalM5CloudSteps.current?.rows.orEmpty()
+    if (state.m3.plan().origins(LiveMetric.STEPS).isEmpty() && rows.isNotEmpty()) {
+        R6Card {
+            Text("Google Health · reconciled steps", style = MaterialTheme.typography.titleSmall)
+            rows.forEach { row ->
+                val value = NumberFormat.getIntegerInstance().format(requireNotNull(row.count))
+                Text("${row.day}: $value", style = MaterialTheme.typography.bodySmall)
+            }
+            Text("Health Connect history below · separate source", style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}

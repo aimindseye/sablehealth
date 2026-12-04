@@ -149,7 +149,7 @@ internal fun SableApp(
             color = MaterialTheme.colorScheme.background,
         ) {
             if (entry.isEmpty()) {
-                HealthAppContent(state, profile, foreground)
+                M5CloudContent(state, foreground) { HealthAppContent(state, profile, foreground) }
             } else {
                 val mode = SetupEntry.valueOf(entry)
                 SetupWizard(state, profile, mode) { finished ->

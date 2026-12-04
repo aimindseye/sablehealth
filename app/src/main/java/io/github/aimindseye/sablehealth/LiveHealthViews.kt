@@ -65,6 +65,14 @@ internal fun LiveHealthPage(
                 state.liveHealth.failed -> "Refresh failed. Retry when ready."
                 else -> "Loading local measurements"
             }
+        if (state.section == Section.DASHBOARD || state.section == Section.MOVE) {
+            m5TodaySteps(state)?.let { row ->
+                R6Card {
+                    Text("Steps", style = MaterialTheme.typography.titleSmall)
+                    M5CloudReading(row)
+                }
+            }
+        }
         Notice("Real data", message)
         if (state.section == Section.MOVE) M2HeartRateCalculator()
         return
@@ -165,8 +173,19 @@ private fun LiveWidget(
             Text(widgetTitle(widget), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
             if (hero) LiveWidgetIcon(widget)
         }
-        WidgetReading(snapshot, widget)
-        WidgetGraphic(state, snapshot, widget, state.dashboard.styleFor(widget))
+        val cloud = if (widget == DashboardWidget.STEPS) m5TodaySteps(state) else null
+        if (cloud == null) {
+            WidgetReading(snapshot, widget)
+            if (widget == DashboardWidget.STEPS && LocalM5CloudActive.current && state.m3.plan().origins(LiveMetric.STEPS).isEmpty()) {
+                Text("Local · cloud summary unavailable", style = MaterialTheme.typography.labelSmall)
+            }
+            WidgetGraphic(state, snapshot, widget, state.dashboard.styleFor(widget))
+        } else {
+            M5CloudReading(cloud)
+            if (state.dashboard.styleFor(widget) == WidgetStyle.GRAPH && state.r6.stepGoal > 0) {
+                R6StepRing(requireNotNull(cloud.count).toDouble(), state.r6.stepGoal)
+            }
+        }
     }
 }
 

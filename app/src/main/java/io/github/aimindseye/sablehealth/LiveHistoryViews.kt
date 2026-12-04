@@ -85,6 +85,7 @@ private fun HistoryDetail(
     if (inlineMethods && methodsExpanded) {
         CompactHistoryMethods(state, snapshot, metric)
     } else {
+        if (metric == LiveMetric.STEPS) M5CloudHistory(state)
         HistoryPanel(state, snapshot, metrics, metric, inlineMethods)
     }
 }
