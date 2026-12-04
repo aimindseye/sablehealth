@@ -1,0 +1,168 @@
+package io.github.aimindseye.sablehealth
+
+import android.content.Context
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import io.github.aimindseye.sablehealth.core.DashboardWidget
+import io.github.aimindseye.sablehealth.core.LiveMetric
+import io.github.aimindseye.sablehealth.core.LivePoint
+import io.github.aimindseye.sablehealth.core.LiveSeries
+import io.github.aimindseye.sablehealth.core.LiveSnapshot
+import io.github.aimindseye.sablehealth.core.LiveStatus
+import io.github.aimindseye.sablehealth.core.LiveWindow
+import io.github.aimindseye.sablehealth.core.M5CloudRow
+import io.github.aimindseye.sablehealth.core.M5CloudSteps
+import io.github.aimindseye.sablehealth.core.WidgetStyle
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.time.Instant
+import java.time.ZoneId
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w411dp-h800dp")
+class M5DashboardIntegrationTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val now = Instant.now()
+    private val zone = ZoneId.systemDefault()
+    private val window = LiveWindow(now, zone)
+    private val access = ConnectStatus("Available", "fixture", 1, setOf("read.steps"), setOf("read.steps"))
+
+    @Test
+    fun dashboardUsesCloudThenFallsBackWithoutAddingLocalSteps() {
+        val state = newState()
+        val summary = mutableStateOf<M5CloudSteps?>(cloudSteps())
+        loadLocal(state)
+        state.r6.chooseStepGoal(9000)
+        compose.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(
+                    LocalM5CloudSteps provides summary.value,
+                    LocalM5CloudActive provides true,
+                ) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        LiveHealthPage(state, showRefresh = false)
+                    }
+                }
+            }
+        }
+        cloudVisible()
+        compose.onNodeWithText("321").assertDoesNotExist()
+        compose.runOnIdle {
+            state.dashboard.save(state.dashboard.widgets, mapOf(DashboardWidget.STEPS to WidgetStyle.TEXT))
+        }
+        cloudVisible()
+        compose.runOnIdle { summary.value = null }
+        compose.onNodeWithTag("m5-cloud-steps-value").assertDoesNotExist()
+        compose.onNodeWithText("Local · cloud summary unavailable").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { summary.value = cloudSteps() }
+        cloudVisible()
+    }
+
+    @Test
+    fun loadingScreenShowsCloudEvenBeforeLocalSnapshotAndRespectsSection() {
+        val state = newState()
+        compose.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(LocalM5CloudSteps provides cloudSteps()) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        LiveHealthPage(state, showRefresh = false)
+                    }
+                }
+            }
+        }
+        cloudVisible()
+        compose.runOnIdle { state.section = Section.MOVE }
+        cloudVisible()
+        compose.runOnIdle { state.section = Section.VITALS }
+        compose.onNodeWithTag("m5-cloud-steps-value").assertDoesNotExist()
+        compose.runOnIdle { state.section = Section.DASHBOARD }
+        cloudVisible()
+        compose.runOnIdle { state.chooseSourceScope(setOf("com.sec.android.app.shealth")) }
+        compose.onNodeWithTag("m5-cloud-steps-value").assertDoesNotExist()
+    }
+
+    @Test
+    fun foregroundCloudContentDoesNotExposeCloudInDemoOrBackground() {
+        val state = newState()
+        val foreground = mutableStateOf(false)
+        compose.setContent {
+            MaterialTheme {
+                M5CloudContent(state, foreground.value) {
+                    Column {
+                        Text(if (LocalM5CloudActive.current) "Cloud active" else "Cloud inactive")
+                        Text(if (LocalM5CloudSteps.current == null) "No summary" else "Summary available")
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Cloud inactive").assertIsDisplayed()
+        compose.runOnIdle { foreground.value = true }
+        compose.onNodeWithText("Cloud active").assertIsDisplayed()
+        compose.onNodeWithText("No summary").assertIsDisplayed()
+        compose.runOnIdle { state.chooseDataMode("demo") }
+        compose.onNodeWithText("Cloud inactive").assertIsDisplayed()
+        compose.runOnIdle {
+            state.chooseDataMode("real")
+            foreground.value = false
+        }
+        compose.onNodeWithText("Cloud inactive").assertIsDisplayed()
+        compose.onNodeWithText("No summary").assertIsDisplayed()
+    }
+
+    private fun newState(): SableAppState {
+        val store = compose.activity.getSharedPreferences("m5-dashboard-integration", Context.MODE_PRIVATE)
+        store.edit().clear().commit()
+        return SableAppState(store).apply {
+            chooseDataMode("real")
+            connect = access
+        }
+    }
+
+    private fun loadLocal(state: SableAppState) {
+        val point = LivePoint(window.today, 321.0, now, setOf("fixture.writer"))
+        val series = LiveSeries(LiveStatus.AVAILABLE, listOf(point))
+        val snapshot = LiveSnapshot(window, mapOf(LiveMetric.STEPS to series), emptyList())
+        runBlocking { state.liveHealth.load(access) { snapshot } }
+    }
+
+    private fun cloudSteps(): M5CloudSteps =
+        M5CloudSteps(
+            listOf(
+                M5CloudRow(
+                    1,
+                    "steps",
+                    window.today,
+                    zone.id,
+                    "GOOGLE_DEFAULT_RECONCILED",
+                    "count",
+                    now,
+                    42L,
+                    "FRESH",
+                    "COMPLETE",
+                    now.toEpochMilli(),
+                ),
+            ),
+        )
+
+    private fun cloudVisible() {
+        compose.onNodeWithTag("m5-cloud-steps-value").performScrollTo().assertIsDisplayed()
+    }
+}
