@@ -57,24 +57,7 @@ internal fun LiveHealthPage(
     if (showRefresh) LiveRefreshRow(state)
     val snapshot = state.liveHealth.snapshot
     if (snapshot == null) {
-        val message =
-            when {
-                state.connect.label == "Checking" -> "Checking Health Connect access"
-                state.connect.grantedCount == null -> state.connect.detail
-                state.connect.granted.isEmpty() -> "Grant read permissions in Sources"
-                state.liveHealth.failed -> "Refresh failed. Retry when ready."
-                else -> "Loading local measurements"
-            }
-        if (state.section == Section.DASHBOARD || state.section == Section.MOVE) {
-            m5TodaySteps(state)?.let { row ->
-                R6Card {
-                    Text("Steps", style = MaterialTheme.typography.titleSmall)
-                    M5CloudReading(row)
-                }
-            }
-        }
-        Notice("Real data", message)
-        if (state.section == Section.MOVE) M2HeartRateCalculator()
+        M5LoadingLocalHealth(state)
         return
     }
     when (state.section) {
