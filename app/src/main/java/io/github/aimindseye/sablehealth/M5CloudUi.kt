@@ -84,3 +84,25 @@ internal fun M5CloudHistory(state: SableAppState) {
         }
     }
 }
+
+@Composable
+internal fun M5LoadingLocalHealth(state: SableAppState) {
+    val message =
+        when {
+            state.connect.label == "Checking" -> "Checking Health Connect access"
+            state.connect.grantedCount == null -> state.connect.detail
+            state.connect.granted.isEmpty() -> "Grant read permissions in Sources"
+            state.liveHealth.failed -> "Refresh failed. Retry when ready."
+            else -> "Loading local measurements"
+        }
+    if (state.section == Section.DASHBOARD || state.section == Section.MOVE) {
+        m5TodaySteps(state)?.let { row ->
+            R6Card {
+                Text("Steps", style = MaterialTheme.typography.titleSmall)
+                M5CloudReading(row)
+            }
+        }
+    }
+    Notice("Real data", message)
+    if (state.section == Section.MOVE) M2HeartRateCalculator()
+}
