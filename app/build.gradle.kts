@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.aimindseye.sablehealth"
         minSdk = 30
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.1.11-m3.4b"
+        versionCode = 17
+        versionName = "0.1.16-m5.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }

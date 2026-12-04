@@ -19,10 +19,14 @@ data class M3ReadPlan(
 object M3SourcePolicy {
     val wearableNames = listOf("Fitbit Air", "COLMI R02", "Galaxy Watch Ultra", "Galaxy Watch7")
 
+    private val googleWriters = setOf("com.fitbit.FitbitMobile", "com.google.fitbit")
+
+    fun googleWriterObserved(writers: Collection<String>): Boolean = writers.any { it in googleWriters }
+
     fun writerName(writer: String): String =
         when (writer) {
             "nodomain.freeyourgadget.gadgetbridge", "com.espruino.gadgetbridge.banglejs" -> "Gadgetbridge"
-            "com.fitbit.FitbitMobile" -> "Google Health"
+            "com.fitbit.FitbitMobile", "com.google.fitbit" -> "Google Health"
             "io.github.aimindseye.sablehealthbridge" -> "Sable Health Bridge"
             "com.sec.android.app.shealth" -> "Samsung Health"
             "" -> "Writer unknown"
@@ -33,16 +37,16 @@ object M3SourcePolicy {
         writers: Set<String>,
         mappings: Map<String, String>,
         deviceLabel: String? = null,
-    ): String {
-        val writer = writers.singleOrNull()
-        if (writer != null && writer !in mappings && !deviceLabel.isNullOrBlank()) return deviceLabel
-        val labels = writers.map { writer -> mappings[writer] ?: writerName(writer) }.distinct()
-        return when (labels.size) {
+    ): String =
+        when (writers.size) {
             0 -> "Writer unknown"
-            1 -> labels.single()
+            1 -> {
+                val writer = writers.single()
+                // Record-level metadata takes precedence over app-wide owner mappings.
+                deviceLabel?.takeIf { it.isNotBlank() } ?: mappings[writer] ?: writerName(writer)
+            }
             else -> "Multiple sources"
         }
-    }
 
     fun accepts(
         expected: Set<String>,

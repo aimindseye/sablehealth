@@ -45,6 +45,10 @@ class M3UiTest {
             }
         }
         row("Identify wearables")
+        compose
+            .onNodeWithText("Reported device metadata takes priority.", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
         row("Gadgetbridge")
         row("COLMI R02")
         row("Google Health")
@@ -107,6 +111,20 @@ class M3UiTest {
         compose.onNodeWithText("Selected source: Gadgetbridge").assertIsDisplayed()
         compose.onNodeWithText("Candidate writer apps: 2", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Overlapping sessions excluded: 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun companionExplainsAuthorizationBoundary() {
+        val state = fixture()
+        compose.setContent {
+            MaterialTheme {
+                Column(Modifier.verticalScroll(rememberScrollState())) { R7aCompanionPage(state) }
+            }
+        }
+        compose
+            .onNodeWithText("Manage Google cloud access in Bridge.", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     private fun fixture(): SableAppState {

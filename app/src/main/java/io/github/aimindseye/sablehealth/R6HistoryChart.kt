@@ -93,7 +93,7 @@ internal fun R6HistoryChart(
                         if (point == null) {
                             dateLabel
                         } else {
-                            "$dateLabel · ${m3SourceLabel(point.writers, point.deviceLabel)}"
+                            "$dateLabel · ${point.summaryLabel ?: m3SourceLabel(point.writers, point.deviceLabel)}"
                         }
                     Text(
                         source,

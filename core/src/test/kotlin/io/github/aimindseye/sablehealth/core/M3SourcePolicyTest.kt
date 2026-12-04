@@ -31,16 +31,34 @@ class M3SourcePolicyTest {
         check(M3SourcePolicy.label(setOf(ring), emptyMap()) == "Gadgetbridge")
         check(M3SourcePolicy.label(setOf(ring), mapping) == "COLMI R02")
         check(M3SourcePolicy.label(setOf(ring), emptyMap(), "COLMI R02") == "COLMI R02")
-        check(M3SourcePolicy.label(setOf(ring), mapping, "Other metadata") == "COLMI R02")
+        check(M3SourcePolicy.label(setOf(ring), mapping, "Other metadata") == "Other metadata")
         check(M3SourcePolicy.label(setOf(ring), emptyMap(), " ") == "Gadgetbridge")
-        check(M3SourcePolicy.label(setOf(fitbit, bridge), mapping) == "Fitbit Air")
+        check(M3SourcePolicy.label(setOf(fitbit, bridge), mapping) == "Multiple sources")
         check(M3SourcePolicy.label(setOf(ring, bridge), mapping) == "Multiple sources")
         check(M3SourcePolicy.writerName("com.espruino.gadgetbridge.banglejs") == "Gadgetbridge")
         check(M3SourcePolicy.writerName(fitbit) == "Google Health")
+        check(M3SourcePolicy.writerName("com.google.fitbit") == "Google Health")
+        check(M3SourcePolicy.label(setOf(bridge), mapping, "COLMI R02") == "COLMI R02")
+        check(M3SourcePolicy.label(setOf(fitbit, bridge), mapping, "Fitbit Air") == "Multiple sources")
+        check(M3SourcePolicy.label(emptySet(), mapping, "COLMI R02") == "Writer unknown")
+        check(M3SourcePolicy.label(setOf(ring), mapping, " ") == "COLMI R02")
         check(M3SourcePolicy.writerName(bridge) == "Sable Health Bridge")
         check(M3SourcePolicy.writerName("com.sec.android.app.shealth") == "Samsung Health")
         check(M3SourcePolicy.writerName("") == "Writer unknown")
         check(M3SourcePolicy.writerName("new.writer") == "new.writer")
+    }
+
+    @Test
+    fun googleWriterDetectionDoesNotConfuseBridgeWithGoogleExport() {
+        check(M3SourcePolicy.googleWriterObserved(setOf("com.fitbit.FitbitMobile")))
+        check(M3SourcePolicy.googleWriterObserved(setOf("com.google.fitbit")))
+        check(M3SourcePolicy.googleWriterObserved(listOf("com.google.fitbit")))
+        check(M3SourcePolicy.googleWriterObserved(listOf("com.fitbit.FitbitMobile")))
+        check(!M3SourcePolicy.googleWriterObserved(emptyList()))
+        check(!M3SourcePolicy.googleWriterObserved(listOf("io.github.aimindseye.sablehealthbridge")))
+        check(!M3SourcePolicy.googleWriterObserved(setOf("io.github.aimindseye.sablehealthbridge")))
+        check(!M3SourcePolicy.googleWriterObserved(emptySet()))
+        check(!M3SourcePolicy.googleWriterObserved(setOf("com.sec.android.app.shealth")))
     }
 
     @Test

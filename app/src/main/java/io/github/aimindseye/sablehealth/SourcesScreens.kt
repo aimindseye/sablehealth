@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import io.github.aimindseye.sablehealth.core.M3SourcePolicy
 import io.github.aimindseye.sablehealth.core.SetupEntry
 import io.github.aimindseye.sablehealth.core.SourceOverview
 import io.github.aimindseye.sablehealth.core.SourcesUiContract
@@ -35,9 +36,10 @@ internal fun SourcesPage(state: SableAppState) {
     }
     if (state.live) M3SourcesPanel(state)
     R7aGroup("Data sources") {
+        if (state.live) M53CloudSourceStatus()
         R7aRow("Google Health / Fitbit", detail = coverage, action = { state.page = Page.SOURCE_COMPANION })
-        val writer = "com.fitbit.FitbitMobile" in SourceOverview.writerApps(rows)
-        R7aNote(if (writer) "Fitbit writer observed" else "Fitbit export unverified")
+        val writer = M3SourcePolicy.googleWriterObserved(SourceOverview.writerApps(rows))
+        R7aNote(if (writer) "Fitbit writer observed" else "Health Connect Fitbit export unverified")
         R7aNote(SourcesUiContract.companionStatus(state.companion.confirmed))
     }
     R7aGroup("") {
@@ -45,7 +47,11 @@ internal fun SourcesPage(state: SableAppState) {
         R7aRule()
         R7aRow("Check data availability", action = { state.openCoverage() })
         R7aRule()
-        R7aRow("Sync diagnostics", action = { state.page = Page.SOURCE_DIAGNOSTICS })
+        R7aRow(
+            "Sync diagnostics",
+            detail = "Wearable provenance and coverage",
+            action = { state.page = Page.SOURCE_DIAGNOSTICS },
+        )
     }
     R7aNote("Private · Read-only · Local data")
 }
@@ -79,6 +85,8 @@ internal fun R7aCompanionPage(state: SableAppState) {
     val writers = SourceOverview.writerApps(rows)
     R7aGroup("Google Health / Fitbit Air") {
         R7aNote("Pair and sync in the official companion. Sable Health does not verify pairing.")
+        R7aNote("Manage Google cloud access in Bridge. Health reads local records and signed daily step summaries.")
+        if (state.live) M53CloudSourceStatus()
     }
     R7aGroup("Companion setup") {
         R7aRow(
@@ -90,7 +98,10 @@ internal fun R7aCompanionPage(state: SableAppState) {
             },
         )
         R7aRule()
-        R7aRow("Health Connect export", if ("com.fitbit.FitbitMobile" in writers) "Writer observed" else "Unverified")
+        R7aRow(
+            "Health Connect export",
+            if (M3SourcePolicy.googleWriterObserved(writers)) "Writer observed" else "Unverified",
+        )
     }
     R7aGroup("Record source") {
         R7aRow("Writer apps", detail = writers.joinToString().ifEmpty { "Not observed" })

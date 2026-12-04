@@ -57,16 +57,7 @@ internal fun LiveHealthPage(
     if (showRefresh) LiveRefreshRow(state)
     val snapshot = state.liveHealth.snapshot
     if (snapshot == null) {
-        val message =
-            when {
-                state.connect.label == "Checking" -> "Checking Health Connect access"
-                state.connect.grantedCount == null -> state.connect.detail
-                state.connect.granted.isEmpty() -> "Grant read permissions in Sources"
-                state.liveHealth.failed -> "Refresh failed. Retry when ready."
-                else -> "Loading local measurements"
-            }
-        Notice("Real data", message)
-        if (state.section == Section.MOVE) M2HeartRateCalculator()
+        M5LoadingLocalHealth(state)
         return
     }
     when (state.section) {
@@ -165,8 +156,22 @@ private fun LiveWidget(
             Text(widgetTitle(widget), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
             if (hero) LiveWidgetIcon(widget)
         }
-        WidgetReading(snapshot, widget)
-        WidgetGraphic(state, snapshot, widget, state.dashboard.styleFor(widget))
+        val cloud = if (widget == DashboardWidget.STEPS) m5TodaySteps(state) else null
+        if (cloud == null) {
+            WidgetReading(snapshot, widget)
+            if (widget == DashboardWidget.STEPS &&
+                LocalM5CloudActive.current &&
+                m5AutomaticSteps(state)
+            ) {
+                Text("Local · cloud summary unavailable", style = MaterialTheme.typography.labelSmall)
+            }
+            WidgetGraphic(state, snapshot, widget, state.dashboard.styleFor(widget))
+        } else {
+            M5CloudReading(cloud)
+            if (state.dashboard.styleFor(widget) == WidgetStyle.GRAPH && state.r6.stepGoal > 0) {
+                R6StepRing(requireNotNull(cloud.count).toDouble(), state.r6.stepGoal)
+            }
+        }
     }
 }
 
