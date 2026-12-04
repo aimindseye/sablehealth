@@ -50,9 +50,14 @@ internal fun M5CloudContent(
     )
 }
 
+internal fun m5AutomaticSteps(state: SableAppState): Boolean {
+    val plan = state.m3.plan()
+    return plan.origins(LiveMetric.STEPS).isEmpty()
+}
+
 @Composable
 internal fun m5TodaySteps(state: SableAppState): M5CloudRow? =
-    if (state.m3.plan().origins(LiveMetric.STEPS).isEmpty()) {
+    if (m5AutomaticSteps(state)) {
         LocalM5CloudSteps.current?.today(LocalDate.now(ZoneId.systemDefault()))
     } else {
         null
@@ -73,7 +78,7 @@ internal fun M5CloudReading(row: M5CloudRow) {
 @Composable
 internal fun M5CloudHistory(state: SableAppState) {
     val rows = LocalM5CloudSteps.current?.rows.orEmpty()
-    if (state.m3.plan().origins(LiveMetric.STEPS).isEmpty() && rows.isNotEmpty()) {
+    if (m5AutomaticSteps(state) && rows.isNotEmpty()) {
         R6Card {
             Text("Google Health · reconciled steps", style = MaterialTheme.typography.titleSmall)
             rows.forEach { row ->
