@@ -218,7 +218,7 @@ private fun OverviewReading(
                 .filterNotNull()
                 .flatMap { it.writers }
                 .toSet()
-        val source = m6SeriesSource(snapshot.metrics[metric]) ?: m3SourceLabel(writers)
+        val source = m6TrendSource(snapshot.metrics[metric], writers)
         val detail = if (values.isEmpty()) "Mean · excl. today" else "Mean · excl. today · $source"
         Text(detail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

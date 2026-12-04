@@ -4,10 +4,10 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.database.Cursor
 import android.net.Uri
-import io.github.aimindseye.sablehealth.core.M6_CLOUD_POLICY
-import io.github.aimindseye.sablehealth.core.M6_MAX_ROWS
 import io.github.aimindseye.sablehealth.core.M6ActivityMetric
 import io.github.aimindseye.sablehealth.core.M6ActivityRow
+import io.github.aimindseye.sablehealth.core.M6_CLOUD_POLICY
+import io.github.aimindseye.sablehealth.core.M6_MAX_ROWS
 import io.github.aimindseye.sablehealth.core.m6ValidateActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +29,10 @@ internal suspend fun readM6Activity(context: Context): List<M6ActivityRow> =
                 emptyList()
             } else {
                 val uri = Uri.parse("content://$SUMMARY_AUTHORITY/v2/activity")
-                context.contentResolver.query(uri, null, null, null, null)?.use(::decodeM6Activity).orEmpty()
+                context.contentResolver
+                    .query(uri, null, null, null, null)
+                    ?.use(::decodeM6Activity)
+                    .orEmpty()
             }
         } catch (cancelled: CancellationException) {
             throw cancelled

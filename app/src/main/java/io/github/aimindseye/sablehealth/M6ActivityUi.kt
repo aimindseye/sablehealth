@@ -21,10 +21,15 @@ internal fun m6DisplaySnapshot(state: SableAppState): LiveSnapshot? {
 }
 
 @Composable
-internal fun m6ReadingSource(point: LivePoint): String =
-    point.summaryLabel ?: m3SourceLabel(point.writers, point.deviceLabel)
+internal fun m6ReadingSource(point: LivePoint) = point.summaryLabel ?: m3SourceLabel(point.writers, point.deviceLabel)
 
 internal fun m6SeriesSource(series: LiveSeries?): String? = series?.points?.firstOrNull()?.summaryLabel
+
+@Composable
+internal fun m6TrendSource(
+    series: LiveSeries?,
+    writers: Set<String>,
+): String = m6SeriesSource(series) ?: m3SourceLabel(writers)
 
 internal fun m6HistoryMethod(metric: LiveMetric): String =
     when (metric) {
@@ -39,11 +44,10 @@ internal fun M6LocalNote(
     snapshot: LiveSnapshot,
     metric: LiveMetric,
 ) {
-    if (LocalM5CloudActive.current &&
-        M6ActivityMetric.entries.any { it.metric == metric } &&
-        state.m3.plan().origins(metric).isEmpty() &&
-        m6SeriesSource(snapshot.metrics[metric]) == null
-    ) {
+    val supported = M6ActivityMetric.entries.any { it.metric == metric }
+    val plan = state.m3.plan()
+    val eligible = supported && plan.origins(metric).isEmpty()
+    if (LocalM5CloudActive.current && eligible && m6SeriesSource(snapshot.metrics[metric]) == null) {
         Text("Local · cloud summary unavailable", style = MaterialTheme.typography.labelSmall)
     }
 }

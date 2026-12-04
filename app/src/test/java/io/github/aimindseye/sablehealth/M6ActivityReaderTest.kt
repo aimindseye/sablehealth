@@ -15,8 +15,17 @@ class M6ActivityReaderTest {
 
     private fun row(metric: M6ActivityMetric): Array<Any?> =
         arrayOf(
-            2, metric.wire, "2026-12-04", "UTC", "GOOGLE_DEFAULT_RECONCILED", metric.unit,
-            now.toString(), 1.0, "FRESH", "COMPLETE", now.toEpochMilli(),
+            2,
+            metric.wire,
+            "2026-12-04",
+            "UTC",
+            "GOOGLE_DEFAULT_RECONCILED",
+            metric.unit,
+            now.toString(),
+            1.0,
+            "FRESH",
+            "COMPLETE",
+            now.toEpochMilli(),
         )
 
     private fun decode(vararg rows: Array<Any?>) =
