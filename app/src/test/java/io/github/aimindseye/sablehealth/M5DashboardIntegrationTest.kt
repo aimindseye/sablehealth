@@ -12,6 +12,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -74,7 +76,10 @@ class M5DashboardIntegrationTest {
         cloudVisible()
         compose.runOnIdle { summary.value = null }
         compose.onNodeWithTag("m5-cloud-steps-value").assertDoesNotExist()
-        compose.onNodeWithText("Local · cloud summary unavailable").performScrollTo().assertIsDisplayed()
+        compose
+            .onNode(hasText("Local · cloud summary unavailable") and hasAnyAncestor(hasTestTag("r7-widget-STEPS")))
+            .performScrollTo()
+            .assertIsDisplayed()
         compose.runOnIdle { summary.value = cloudSteps() }
         cloudVisible()
     }
