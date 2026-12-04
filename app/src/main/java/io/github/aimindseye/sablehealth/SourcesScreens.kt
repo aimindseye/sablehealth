@@ -36,9 +36,10 @@ internal fun SourcesPage(state: SableAppState) {
     }
     if (state.live) M3SourcesPanel(state)
     R7aGroup("Data sources") {
+        if (state.live) M53CloudSourceStatus()
         R7aRow("Google Health / Fitbit", detail = coverage, action = { state.page = Page.SOURCE_COMPANION })
         val writer = M3SourcePolicy.googleWriterObserved(SourceOverview.writerApps(rows))
-        R7aNote(if (writer) "Fitbit writer observed" else "Fitbit export unverified")
+        R7aNote(if (writer) "Fitbit writer observed" else "Health Connect Fitbit export unverified")
         R7aNote(SourcesUiContract.companionStatus(state.companion.confirmed))
     }
     R7aGroup("") {
@@ -84,7 +85,8 @@ internal fun R7aCompanionPage(state: SableAppState) {
     val writers = SourceOverview.writerApps(rows)
     R7aGroup("Google Health / Fitbit Air") {
         R7aNote("Pair and sync in the official companion. Sable Health does not verify pairing.")
-        R7aNote("Manage Google cloud authorization in Sable Health Bridge. This app reads Health Connect only.")
+        R7aNote("Manage Google cloud access in Bridge. Health reads local records and signed daily step summaries.")
+        if (state.live) M53CloudSourceStatus()
     }
     R7aGroup("Companion setup") {
         R7aRow(

@@ -32,6 +32,7 @@ import io.github.aimindseye.sablehealth.core.LiveStage
 import io.github.aimindseye.sablehealth.core.LiveStatus
 import io.github.aimindseye.sablehealth.core.LiveWindow
 import io.github.aimindseye.sablehealth.core.M3ReadPlan
+import io.github.aimindseye.sablehealth.core.m53DeviceLabel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
@@ -280,11 +281,7 @@ private suspend fun readStepHours(
 
 internal fun deviceLabel(record: Record): String? =
     record.metadata.device?.let { device ->
-        listOfNotNull(device.manufacturer, device.model)
-            .filter(String::isNotBlank)
-            .distinct()
-            .joinToString(" ")
-            .ifBlank { null }
+        m53DeviceLabel(device.manufacturer, device.model)
     }
 
 private suspend fun <T : Record> readPages(

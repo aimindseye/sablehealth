@@ -159,9 +159,15 @@ private fun MetricOverviewCard(
             Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
             verticalArrangement = if (rowHeight > 0.dp) Arrangement.SpaceEvenly else Arrangement.Top,
         ) {
-            OverviewReading(snapshot, metric, history, rowHeight)
-            if (state.modeFor(state.section) == ViewMode.GRAPHS) {
-                OverviewPlot(state, metric, calendar, points, rowHeight)
+            val cloud = if (metric == LiveMetric.STEPS) m53SelectedSteps(state) else null
+            if (cloud != null) {
+                M53CloudOverview(state, cloud, rowHeight)
+            } else {
+                OverviewReading(snapshot, metric, history, rowHeight)
+                M53LocalStepNote(state, metric)
+                if (state.modeFor(state.section) == ViewMode.GRAPHS) {
+                    OverviewPlot(state, metric, calendar, points, rowHeight)
+                }
             }
         }
     }

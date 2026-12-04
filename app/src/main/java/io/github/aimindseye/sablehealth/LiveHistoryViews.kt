@@ -82,11 +82,14 @@ private fun HistoryDetail(
             }
         },
     )
-    if (inlineMethods && methodsExpanded) {
-        CompactHistoryMethods(state, snapshot, metric)
-    } else {
-        if (metric == LiveMetric.STEPS) M5CloudHistory(state)
-        HistoryPanel(state, snapshot, metrics, metric, inlineMethods)
+    val cloud = if (metric == LiveMetric.STEPS) m53SelectedSteps(state) else null
+    when {
+        inlineMethods && methodsExpanded -> CompactHistoryMethods(state, snapshot, metric)
+        cloud != null -> M53CloudDetail(state, cloud)
+        else -> {
+            M53LocalStepNote(state, metric)
+            HistoryPanel(state, snapshot, metrics, metric, inlineMethods)
+        }
     }
 }
 

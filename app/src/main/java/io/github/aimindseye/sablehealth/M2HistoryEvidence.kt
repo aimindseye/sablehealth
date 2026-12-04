@@ -69,11 +69,16 @@ internal fun CompactHistoryMethods(
     snapshot: LiveSnapshot,
     metric: LiveMetric,
 ) {
-    val days = state.r6.period(state.section)
-    val series = snapshot.metrics[metric]
-    val points = calendar(snapshot, days).map { series?.on(it) }
-    R6Card(verticalPadding = 2.dp) {
-        HistoryEvidenceBody(metric, series?.status, points, snapshot.window.zone, series)
+    val cloud = if (metric == LiveMetric.STEPS) m53SelectedSteps(state) else null
+    if (cloud != null) {
+        R6Card { M53CloudMethod() }
+    } else {
+        val days = state.r6.period(state.section)
+        val series = snapshot.metrics[metric]
+        val points = calendar(snapshot, days).map { series?.on(it) }
+        R6Card(verticalPadding = 2.dp) {
+            HistoryEvidenceBody(metric, series?.status, points, snapshot.window.zone, series)
+        }
     }
 }
 

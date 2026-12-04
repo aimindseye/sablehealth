@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import io.github.aimindseye.sablehealth.core.DashboardWidget
 import io.github.aimindseye.sablehealth.core.LiveMetric
@@ -125,6 +126,71 @@ class M5DashboardIntegrationTest {
         }
         compose.onNodeWithText("Cloud inactive").assertIsDisplayed()
         compose.onNodeWithText("No summary").assertIsDisplayed()
+    }
+
+    @Test
+    fun moveUsesQualifiedStepsAndHistoryDoesNotUseLocalCounts() {
+        val state = newState()
+        loadLocal(state)
+        state.section = Section.MOVE
+        state.chooseViewMode(Section.MOVE, ViewMode.GRAPHS)
+        val summary = mutableStateOf<M5CloudSteps?>(cloudSteps())
+        compose.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(
+                    LocalM5CloudSteps provides summary.value,
+                    LocalM5CloudActive provides true,
+                ) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        LiveHealthPage(state, showRefresh = false)
+                    }
+                }
+            }
+        }
+        cloudVisible()
+        compose.onNodeWithText("321").assertDoesNotExist()
+        compose.runOnIdle { state.chooseViewMode(Section.MOVE, ViewMode.TEXT) }
+        compose.onNodeWithTag("r7-metric-STEPS").performScrollTo().performClick()
+        compose.onNodeWithText("Google Health · reconciled steps").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("1/7 days observed").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { state.chooseViewMode(Section.MOVE, ViewMode.GRAPHS) }
+        compose.onNodeWithText("1/7 days observed").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { state.r6.choosePeriod(Section.MOVE, 30) }
+        compose.onNodeWithText("1/30 days observed").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { summary.value = null }
+        compose.onNodeWithText("Local · cloud summary unavailable").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun trendsUsesOnlyCompletedCloudDaysAndSourcesDistinguishesExport() {
+        val state = newState()
+        loadLocal(state)
+        state.section = Section.TRENDS
+        state.chooseViewMode(Section.TRENDS, ViewMode.TEXT)
+        val today = cloudSteps().rows.single()
+        val summary = mutableStateOf<M5CloudSteps?>(
+            M5CloudSteps(listOf(today, today.copy(day = today.day.minusDays(1), count = 99L))),
+        )
+        compose.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(LocalM5CloudSteps provides summary.value, LocalM5CloudActive provides true) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        LiveHealthPage(state, showRefresh = false)
+                        M53CloudSourceStatus()
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("99").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Mean · excl. today · n=1").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Fresh reconciled steps available").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Cloud summary availability is separate from Fitbit export to Health Connect.")
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose.runOnIdle { state.chooseSourceScope(setOf("com.sec.android.app.shealth")) }
+        compose.onNodeWithText("99").assertDoesNotExist()
+        compose.runOnIdle { summary.value = null }
+        compose.onNodeWithText("No fresh daily step summary").performScrollTo().assertIsDisplayed()
     }
 
     private fun newState(): SableAppState {

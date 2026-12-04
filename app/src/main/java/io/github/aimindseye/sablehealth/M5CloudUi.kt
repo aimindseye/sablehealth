@@ -14,11 +14,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import io.github.aimindseye.sablehealth.core.LiveMetric
+import io.github.aimindseye.sablehealth.core.M53StepHistory
 import io.github.aimindseye.sablehealth.core.M5CloudRow
 import io.github.aimindseye.sablehealth.core.M5CloudSteps
+import io.github.aimindseye.sablehealth.core.m53SelectSteps
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
-import java.time.LocalDate
+import java.time.Instant
 import java.time.ZoneId
 
 private const val SUMMARY_POLL_MS = 30_000L
@@ -56,12 +58,11 @@ internal fun m5AutomaticSteps(state: SableAppState): Boolean {
 }
 
 @Composable
-internal fun m5TodaySteps(state: SableAppState): M5CloudRow? =
-    if (m5AutomaticSteps(state)) {
-        LocalM5CloudSteps.current?.today(LocalDate.now(ZoneId.systemDefault()))
-    } else {
-        null
-    }
+internal fun m53SelectedSteps(state: SableAppState): M53StepHistory? =
+    m53SelectSteps(LocalM5CloudSteps.current, Instant.now(), ZoneId.systemDefault(), m5AutomaticSteps(state))
+
+@Composable
+internal fun m5TodaySteps(state: SableAppState): M5CloudRow? = m53SelectedSteps(state)?.current
 
 @Composable
 internal fun M5CloudReading(row: M5CloudRow) {
@@ -74,19 +75,17 @@ internal fun M5CloudReading(row: M5CloudRow) {
     Text("Updated ${localTime(row.retrieved, ZoneId.of(row.zone))}", style = MaterialTheme.typography.labelSmall)
 }
 
-/** Cloud and local histories remain visibly separate. Never sum them or invent hourly points. */
+/** Cloud history uses the same selection as the current reading. Missing days are not local totals. */
 @Composable
 internal fun M5CloudHistory(state: SableAppState) {
-    val rows = LocalM5CloudSteps.current?.rows.orEmpty()
-    if (m5AutomaticSteps(state) && rows.isNotEmpty()) {
-        R6Card {
-            Text("Google Health · reconciled steps", style = MaterialTheme.typography.titleSmall)
-            rows.forEach { row ->
-                val value = NumberFormat.getIntegerInstance().format(requireNotNull(row.count))
-                Text("${row.day}: $value", style = MaterialTheme.typography.bodySmall)
-            }
-            Text("Health Connect history below · separate source", style = MaterialTheme.typography.labelSmall)
+    val rows = m53SelectedSteps(state)?.rows.orEmpty()
+    if (rows.isNotEmpty()) {
+        Text("Google Health · reconciled steps", style = MaterialTheme.typography.titleSmall)
+        rows.forEach { row ->
+            val value = NumberFormat.getIntegerInstance().format(requireNotNull(row.count))
+            Text("${row.day}: $value", style = MaterialTheme.typography.bodySmall)
         }
+        Text("Cloud days only · gaps are missing", style = MaterialTheme.typography.labelSmall)
     }
 }
 
