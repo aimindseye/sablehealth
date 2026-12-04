@@ -176,7 +176,10 @@ private fun LiveWidget(
         val cloud = if (widget == DashboardWidget.STEPS) m5TodaySteps(state) else null
         if (cloud == null) {
             WidgetReading(snapshot, widget)
-            if (widget == DashboardWidget.STEPS && LocalM5CloudActive.current && state.m3.plan().origins(LiveMetric.STEPS).isEmpty()) {
+            if (widget == DashboardWidget.STEPS &&
+                LocalM5CloudActive.current &&
+                state.m3.plan().origins(LiveMetric.STEPS).isEmpty()
+            ) {
                 Text("Local · cloud summary unavailable", style = MaterialTheme.typography.labelSmall)
             }
             WidgetGraphic(state, snapshot, widget, state.dashboard.styleFor(widget))

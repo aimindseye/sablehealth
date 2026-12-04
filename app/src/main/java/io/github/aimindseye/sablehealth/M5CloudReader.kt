@@ -20,8 +20,17 @@ private const val SUMMARY_URI = "content://$SUMMARY_AUTHORITY/v1/steps"
 private const val MAX_ROWS = 7
 private val summaryColumns =
     listOf(
-        "schema_version", "metric", "civil_date", "requested_zone", "source_policy", "unit",
-        "retrieved_at", "value", "freshness", "sync_status", "last_success_at",
+        "schema_version",
+        "metric",
+        "civil_date",
+        "requested_zone",
+        "source_policy",
+        "unit",
+        "retrieved_at",
+        "value",
+        "freshness",
+        "sync_status",
+        "last_success_at",
     )
 
 /** Read only the fixed, signature-protected provider. No network, raw data, logs or disk cache. */
@@ -46,7 +55,11 @@ internal suspend fun readM5CloudSteps(context: Context): M5CloudSteps? =
         }
     }
 
-internal fun decodeM5CloudCursor(cursor: Cursor, now: Instant, zone: ZoneId): M5CloudSteps {
+internal fun decodeM5CloudCursor(
+    cursor: Cursor,
+    now: Instant,
+    zone: ZoneId,
+): M5CloudSteps {
     require(cursor.columnNames.toList() == summaryColumns && cursor.count in 0..MAX_ROWS)
     val rows = mutableListOf<M5CloudRow>()
     while (cursor.moveToNext()) {

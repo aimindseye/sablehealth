@@ -32,6 +32,8 @@ expected = {
     )
 }
 expected.update({"android.permission.POST_NOTIFICATIONS", "android.permission.VIBRATE", "android.permission.RECEIVE_BOOT_COMPLETED"})
+# M5: exact signature-protected local summary reader; no Health Connect write grant.
+expected.add("io.github.aimindseye.sablehealthbridge.permission.READ_CLOUD_SUMMARY")
 assert permissions == expected, f"Unexpected permissions: {permissions.symmetric_difference(expected)}"
 assert all("WRITE_" not in permission for permission in permissions)
 application = tree.getroot().find("application")
