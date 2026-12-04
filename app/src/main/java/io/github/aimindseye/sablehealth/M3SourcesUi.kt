@@ -64,7 +64,7 @@ internal fun M3ScopeDialog(
 ) {
     val writers = state.knownWriters()
     M3Dialog("Viewing source", close) {
-        R7aNote("All sources uses qualified Google steps in Automatic mode; other metrics follow local preferences.")
+        R7aNote("All sources uses qualified Google activity in Automatic mode; explicit writer preferences stay local.")
         R7aRow("All sources", chosen = state.m3.selected.isEmpty(), action = {
             state.chooseSourceScope(emptySet())
             close()

@@ -72,8 +72,8 @@ internal fun M53CloudDetail(
     val metric = LiveMetric.STEPS
     R6Card {
         PeriodChoice(days.size) { state.r6.choosePeriod(state.section, it) }
-        Text(CLOUD_LABEL, style = MaterialTheme.typography.titleSmall)
         if (state.modeFor(state.section) == ViewMode.GRAPHS) {
+            Text(CLOUD_LABEL, style = MaterialTheme.typography.titleSmall)
             val options = ChartPolicy.options(metric)
             R6Choice("Graph type", state.r6.chart(metric).label, options.map { it.label }, { label ->
                 state.r6.chooseChart(metric, options.first { it.label == label })

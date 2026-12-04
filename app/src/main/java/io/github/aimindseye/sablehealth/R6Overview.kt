@@ -165,6 +165,7 @@ private fun MetricOverviewCard(
             } else {
                 OverviewReading(snapshot, metric, history, rowHeight)
                 M53LocalStepNote(state, metric)
+                M6LocalNote(state, snapshot, metric)
                 if (state.modeFor(state.section) == ViewMode.GRAPHS) {
                     OverviewPlot(state, metric, calendar, points, rowHeight)
                 }
@@ -205,7 +206,7 @@ private fun OverviewReading(
                 series?.status == LiveStatus.PARTIAL -> "${point.day} · partial"
                 else -> point.observedAt?.let { localTime(it, snapshot.window.zone) } ?: point.day.toString()
             }
-        val sourceDetail = if (point == null) detail else "${m3SourceLabel(point.writers, point.deviceLabel)} · $detail"
+        val sourceDetail = if (point == null) detail else "${m6ReadingSource(point)} · $detail"
         Text(sourceDetail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     } else {
         val values = history.dropLast(1).mapNotNull { it?.value }
@@ -217,7 +218,8 @@ private fun OverviewReading(
                 .filterNotNull()
                 .flatMap { it.writers }
                 .toSet()
-        val detail = if (values.isEmpty()) "Mean · excl. today" else "Mean · excl. today · ${m3SourceLabel(writers)}"
+        val source = m6SeriesSource(snapshot.metrics[metric]) ?: m3SourceLabel(writers)
+        val detail = if (values.isEmpty()) "Mean · excl. today" else "Mean · excl. today · $source"
         Text(detail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

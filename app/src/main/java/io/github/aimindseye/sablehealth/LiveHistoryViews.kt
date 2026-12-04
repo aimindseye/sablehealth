@@ -88,6 +88,7 @@ private fun HistoryDetail(
         cloud != null -> M53CloudDetail(state, cloud)
         else -> {
             M53LocalStepNote(state, metric)
+            M6LocalNote(state, snapshot, metric)
             HistoryPanel(state, snapshot, metrics, metric, inlineMethods)
         }
     }

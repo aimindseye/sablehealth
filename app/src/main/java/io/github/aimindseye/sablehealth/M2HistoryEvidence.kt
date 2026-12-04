@@ -43,9 +43,17 @@ internal fun HistoryEvidenceBody(
     zone: ZoneId,
     series: LiveSeries? = null,
 ) {
-    R7aNote(historyMethod(metric))
-    M3DecisionNotes(series)
-    val coverage = "Coverage: ${status?.label ?: "Not loaded"} · method v1"
+    val source = m6SeriesSource(series)
+    if (source == null) {
+        R7aNote(historyMethod(metric))
+        M3DecisionNotes(series)
+    } else {
+        R7aNote(source)
+        R7aNote(m6HistoryMethod(metric))
+        R7aNote("Up to seven qualified days; missing days stay missing. Means exclude today.")
+    }
+    val version = if (source == null) "method v1" else "cloud summary v2"
+    val coverage = "Coverage: ${status?.label ?: "Not loaded"} · $version"
     val observed = points.filterNotNull()
     if (observed.isEmpty()) {
         R7aNote(coverage)
