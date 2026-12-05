@@ -78,7 +78,7 @@ internal fun BackupScreen(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text("Backup & restore", style = MaterialTheme.typography.titleLarge)
-            Text("Encrypted settings only. No health records, account credentials or permissions.")
+            Text("Encrypted app settings. Back up Health Connect separately; regrant access after reset.")
             BackupPasswordFields(session)
             BackupAction("Create encrypted backup", session.canSave) { save.launch(fileName) }
             BackupAction("Open encrypted backup", session.canOpen) { open.launch(arrayOf("*/*")) }
