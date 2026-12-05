@@ -25,6 +25,8 @@ import io.github.aimindseye.sablehealth.core.LiveWindow
 import io.github.aimindseye.sablehealth.core.M6ActivityMetric
 import io.github.aimindseye.sablehealth.core.M6ActivityRow
 import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +34,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
 import java.time.ZoneId
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w411dp-h800dp")
@@ -41,6 +44,19 @@ class M6ActivityPresentationTest {
     private val now = Instant.now()
     private val zone = ZoneId.systemDefault()
     private val window = LiveWindow(now, zone)
+
+    private lateinit var originalLocale: Locale
+
+    @Before
+    fun useUsRegion() {
+        originalLocale = Locale.getDefault(Locale.Category.FORMAT)
+        Locale.setDefault(Locale.Category.FORMAT, Locale.US)
+    }
+
+    @After
+    fun restoreRegion() {
+        Locale.setDefault(Locale.Category.FORMAT, originalLocale)
+    }
 
     @Test
     fun moveAndTrendsUseProjectedMetricAndReturnToLocalWhenMissing() {
@@ -69,16 +85,16 @@ class M6ActivityPresentationTest {
             }
         }
         val distance = compose.onNodeWithTag("r7-metric-DISTANCE")
-        distance.performScrollTo().assertIsDisplayed().assert(hasText("2 km"))
+        distance.performScrollTo().assertIsDisplayed().assert(hasText("1.2 mi"))
         distance.assert(hasText("Google Health · reconciled", substring = true))
         compose.onNodeWithText("1/5 fresh daily metrics").performScrollTo().assertIsDisplayed()
         compose.runOnIdle { state.section = Section.TRENDS }
-        distance.performScrollTo().assertIsDisplayed().assert(hasText("4 km"))
+        distance.performScrollTo().assertIsDisplayed().assert(hasText("2.5 mi"))
         compose.runOnIdle {
             state.section = Section.MOVE
             rows.value = emptyList()
         }
-        distance.performScrollTo().assertIsDisplayed().assert(hasText("9 km"))
+        distance.performScrollTo().assertIsDisplayed().assert(hasText("5.6 mi"))
         distance.assert(hasText("Local · cloud summary unavailable"))
     }
 }

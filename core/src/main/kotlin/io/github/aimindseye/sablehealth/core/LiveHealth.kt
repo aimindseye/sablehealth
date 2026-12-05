@@ -163,13 +163,14 @@ object LiveHealthPolicy {
         metric: LiveMetric,
     ): LivePoint? {
         val series = snapshot.metrics[metric] ?: return null
+        val daily = m7LatestDaily(series, snapshot.window.today)
         val recentDays =
             when (metric) {
                 LiveMetric.HEART_RATE -> 1L
                 LiveMetric.RESTING_HR, LiveMetric.HRV -> RECENT_VITAL_DAYS
                 else -> 0L
             }
-        return series.on(snapshot.window.today) ?: series.points.lastOrNull { point ->
+        return daily ?: series.on(snapshot.window.today) ?: series.points.lastOrNull { point ->
             recentDays > 0 &&
                 point.observedAt?.let {
                     it >= snapshot.window.now.minus(Duration.ofDays(recentDays))

@@ -58,6 +58,37 @@ class M6ActivityProviderTest {
             check(fixture.reads == 0)
         }
 
+    @Test
+    fun recoveryRouteHasSameSignatureAndFixedQueryBoundary() =
+        runBlocking {
+            val fixture = installFixture("0102", "0102")
+            fixture.expectedPath = "v3/recovery"
+            fixture.response = {
+                MatrixCursor(summaryColumns.toTypedArray()).apply {
+                    val now = Instant.parse("2026-01-02T12:00:00Z")
+                    addRow(
+                        arrayOf<Any?>(
+                            3,
+                            "daily-heart-rate-variability",
+                            "2026-01-02",
+                            "UTC",
+                            "GOOGLE_DEFAULT_RECONCILED",
+                            "ms",
+                            now.toString(),
+                            42.5,
+                            "FRESH",
+                            "COMPLETE",
+                            now.toEpochMilli(),
+                        ),
+                    )
+                }
+            }
+            check(readM7Recovery(context).single().value == 42.5)
+            check(fixture.reads == 1)
+            fixture.response = { error("fixture unavailable") }
+            check(readM7Recovery(context).isEmpty())
+        }
+
     private fun installFixture(
         callerSignature: String,
         bridgeSignature: String,
@@ -123,6 +154,7 @@ class M6ActivityProviderTest {
 private class M6FixtureProvider(
     var response: () -> Cursor?,
 ) : ContentProvider() {
+    var expectedPath = "v2/activity"
     var reads = 0
         private set
 
@@ -135,7 +167,7 @@ private class M6FixtureProvider(
         selectionArgs: Array<out String>?,
         sortOrder: String?,
     ): Cursor? {
-        check(uri.toString() == "content://$SUMMARY_AUTHORITY/v2/activity")
+        check(uri.toString() == "content://$SUMMARY_AUTHORITY/$expectedPath")
         check(projection == null && selection == null && selectionArgs == null)
         check(sortOrder == null)
         reads++

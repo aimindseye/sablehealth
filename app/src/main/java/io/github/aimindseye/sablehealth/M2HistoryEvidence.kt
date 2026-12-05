@@ -15,6 +15,7 @@ import io.github.aimindseye.sablehealth.core.LivePoint
 import io.github.aimindseye.sablehealth.core.LiveSeries
 import io.github.aimindseye.sablehealth.core.LiveSnapshot
 import io.github.aimindseye.sablehealth.core.LiveStatus
+import io.github.aimindseye.sablehealth.core.M7_RECOVERY_SOURCE
 import java.time.ZoneId
 
 private const val METHOD_COVERAGE_WIDTH = 160
@@ -49,10 +50,15 @@ internal fun HistoryEvidenceBody(
         M3DecisionNotes(series)
     } else {
         R7aNote(source)
-        R7aNote(m6HistoryMethod(metric))
+        R7aNote(if (source == M7_RECOVERY_SOURCE) m7HistoryMethod(metric) else m6HistoryMethod(metric))
         R7aNote("Up to seven qualified days; missing days stay missing. Means exclude today.")
     }
-    val version = if (source == null) "method v1" else "cloud summary v2"
+    val version =
+        when (source) {
+            null -> "method v1"
+            M7_RECOVERY_SOURCE -> "cloud summary v3"
+            else -> "cloud summary v2"
+        }
     val coverage = "Coverage: ${status?.label ?: "Not loaded"} · $version"
     val observed = points.filterNotNull()
     if (observed.isEmpty()) {

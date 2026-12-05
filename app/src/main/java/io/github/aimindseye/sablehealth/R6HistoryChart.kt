@@ -98,7 +98,7 @@ internal fun R6HistoryChart(
                     Text(
                         source,
                         style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -121,6 +121,11 @@ internal data class PlotData(
     val kind: ChartKind,
 )
 
+private fun regionalPlotData(data: PlotData): PlotData {
+    val units = M71RegionalUnits()
+    return data.copy(values = data.values.map { it?.let { value -> units.value(data.metric, value) } })
+}
+
 @Composable
 internal fun R6Plot(
     data: PlotData,
@@ -129,6 +134,7 @@ internal fun R6Plot(
     compact: Boolean = false,
     minimumHeight: Dp = 0.dp,
 ) {
+    val displayed = regionalPlotData(data)
     val colors = MaterialTheme.colorScheme
     val text = rememberTextMeasurer()
     val description = "${data.metric.label}, ${data.days.size} days; gaps are missing data"
@@ -164,11 +170,11 @@ internal fun R6Plot(
                 top,
                 (size.width - left - right).coerceAtLeast(1f),
                 (size.height - top - bottom).coerceAtLeast(1f),
-                ChartPolicy.bounds(data.values, data.kind),
+                ChartPolicy.bounds(displayed.values, data.kind),
                 data.days.size,
             )
         if (!compact) plotAxes(layout, text, colors.onSurfaceVariant, colors.outlineVariant)
-        plotValues(data, layout, PlotInk(accent, colors.onSurface, text, compact), selected)
+        plotValues(displayed, layout, PlotInk(accent, colors.onSurface, text, compact), selected)
     }
 }
 

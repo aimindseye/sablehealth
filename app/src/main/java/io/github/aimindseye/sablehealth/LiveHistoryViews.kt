@@ -89,6 +89,7 @@ private fun HistoryDetail(
         else -> {
             M53LocalStepNote(state, metric)
             M6LocalNote(state, snapshot, metric)
+            M7RecoveryDetail(snapshot, metric)
             HistoryPanel(state, snapshot, metrics, metric, inlineMethods)
         }
     }
@@ -234,7 +235,7 @@ private fun ObservedAverage(
 ) {
     val values = completedDays.mapNotNull { it?.value }
     if (values.isNotEmpty()) {
-        val mean = formatNumber(values.average())
-        Text("Observed mean (excl. today): $mean ${metric.unit}", style = MaterialTheme.typography.labelSmall)
+        val mean = M71RegionalUnits().reading(metric, values.average())
+        Text("Observed mean (excl. today): $mean", style = MaterialTheme.typography.labelSmall)
     }
 }
