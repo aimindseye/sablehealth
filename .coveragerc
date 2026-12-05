@@ -11,6 +11,7 @@ include =
     tools/verify-release-apk.py
     tools/check_new_code_coverage.py
     tools/titan2_screenshot.py
+    tools/ci_change_scope.py
 
 [report]
 show_missing = True
