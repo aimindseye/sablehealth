@@ -121,6 +121,11 @@ internal data class PlotData(
     val kind: ChartKind,
 )
 
+private fun regionalPlotData(data: PlotData): PlotData {
+    val units = M71RegionalUnits()
+    return data.copy(values = data.values.map { it?.let { value -> units.value(data.metric, value) } })
+}
+
 @Composable
 internal fun R6Plot(
     data: PlotData,
@@ -129,8 +134,7 @@ internal fun R6Plot(
     compact: Boolean = false,
     minimumHeight: Dp = 0.dp,
 ) {
-    val units = M71RegionalUnits()
-    val displayed = data.copy(values = data.values.map { it?.let { value -> units.value(data.metric, value) } })
+    val displayed = regionalPlotData(data)
     val colors = MaterialTheme.colorScheme
     val text = rememberTextMeasurer()
     val description = "${data.metric.label}, ${data.days.size} days; gaps are missing data"

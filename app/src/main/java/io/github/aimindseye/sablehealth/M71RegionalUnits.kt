@@ -11,6 +11,7 @@ import java.util.Locale
 private const val KM_PER_MILE = 1.609344
 private const val FAHRENHEIT_SCALE = 1.8
 private const val FAHRENHEIT_OFFSET = 32.0
+private const val NEGATIVE_ZERO = -0.0
 
 /** Display-only policy. The canonical Health Connect and Bridge values never change. */
 internal class M71RegionalUnits(
@@ -54,7 +55,7 @@ internal class M71RegionalUnits(
         val formatter = NumberFormat.getNumberInstance(locale)
         formatter.maximumFractionDigits = 1
         val formatted = formatter.format(value)
-        return if (formatted == formatter.format(-0.0)) formatter.format(0.0) else formatted
+        return if (formatted == formatter.format(NEGATIVE_ZERO)) formatter.format(0.0) else formatted
     }
 
     fun reading(

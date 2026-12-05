@@ -120,9 +120,10 @@ class R6HistoryRenderingTest {
         try {
             Locale.setDefault(Locale.Category.FORMAT, Locale.US)
             val values = listOf(1.609344, null, 3.218688, null, 4.828032, 0.0, 1.609344)
-            val points = week.zip(values).map { (date, value) ->
-                value?.let { LivePoint(date, it, null, emptySet()) }
-            }
+            val points =
+                week.zip(values).map { (date, value) ->
+                    value?.let { LivePoint(date, it, null, emptySet()) }
+                }
             compose.setContent {
                 MaterialTheme(colorScheme = palette) {
                     R6HistoryChart(week, points, LiveMetric.DISTANCE, ChartKind.BAR)
