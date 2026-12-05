@@ -107,11 +107,14 @@ class M7RecoveryPresentationTest {
             }
         }
         compose.onNodeWithText("Google Health daily recovery · $day").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Daily SpO₂ mean").performScrollTo().assertIsDisplayed()
         compose
             .onNodeWithText("Daily values may represent different sources from this sleep session.")
             .performScrollTo()
             .assertIsDisplayed()
+        val disclaimer = compose.onNodeWithText("Daily values may represent different sources from this sleep session.")
+        val metric = compose.onNodeWithText("Daily SpO₂ mean")
+        check(disclaimer.fetchSemanticsNode().boundsInRoot.top < metric.fetchSemanticsNode().boundsInRoot.top)
+        metric.performScrollTo().assertIsDisplayed()
         compose
             .onNodeWithText("Provider daily mean oxygen saturation, not a current spot reading.")
             .performScrollTo()

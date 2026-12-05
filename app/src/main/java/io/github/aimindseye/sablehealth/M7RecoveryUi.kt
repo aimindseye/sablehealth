@@ -100,7 +100,7 @@ internal fun M7SleepRecovery(
         }
     if (rows.isNotEmpty()) {
         R7aNote("Google Health daily recovery · $day")
-        rows.forEach { (metric, point) -> R7aRow(m7Label(metric), detail = displayValue(metric, point)) }
         R7aNote("Daily values may represent different sources from this sleep session.")
+        rows.forEach { (metric, point) -> R7aRow(m7Label(metric), detail = displayValue(metric, point)) }
     }
 }

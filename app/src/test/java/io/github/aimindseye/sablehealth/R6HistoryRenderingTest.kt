@@ -26,6 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @RunWith(RobolectricTestRunner::class)
@@ -111,6 +112,29 @@ class R6HistoryRenderingTest {
         compose.onNodeWithContentDescription("Next day").performClick()
         compose.onNodeWithText("No record").assertIsDisplayed()
         render(chart("Steps", 7))
+    }
+
+    @Test
+    fun distanceChartShowsConvertedReadingAndRendersMissingGaps() {
+        val previousLocale = Locale.getDefault(Locale.Category.FORMAT)
+        try {
+            Locale.setDefault(Locale.Category.FORMAT, Locale.US)
+            val values = listOf(1.609344, null, 3.218688, null, 4.828032, 0.0, 1.609344)
+            val points = week.zip(values).map { (date, value) ->
+                value?.let { LivePoint(date, it, null, emptySet()) }
+            }
+            compose.setContent {
+                MaterialTheme(colorScheme = palette) {
+                    R6HistoryChart(week, points, LiveMetric.DISTANCE, ChartKind.BAR)
+                }
+            }
+            compose.onNodeWithText("1 mi").assertIsDisplayed()
+            val image = render(chart("Distance", 7))
+            check(image.countInk(blue.toArgb()) > 0)
+            assertMiddleGap(image)
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, previousLocale)
+        }
     }
 
     private fun assertMiddleGap(image: Bitmap) {

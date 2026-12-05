@@ -207,10 +207,10 @@ private fun OverviewReading(
                 else -> point.observedAt?.let { localTime(it, snapshot.window.zone) } ?: point.day.toString()
             }
         val sourceDetail = if (point == null) detail else m7ReadingDetail(point, detail)
-        Text(sourceDetail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(sourceDetail, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
     } else {
         val values = history.dropLast(1).mapNotNull { it?.value }
-        val mean = if (values.isEmpty()) "—" else "${formatNumber(values.average())} ${metric.unit}".trim()
+        val mean = if (values.isEmpty()) "—" else M71RegionalUnits().reading(metric, values.average())
         Text(mean, style = readingStyle)
         val writers =
             history
@@ -220,7 +220,7 @@ private fun OverviewReading(
                 .toSet()
         val source = m6TrendSource(snapshot.metrics[metric], writers)
         val detail = if (values.isEmpty()) "Mean · excl. today" else "Mean · excl. today · $source"
-        Text(detail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(detail, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

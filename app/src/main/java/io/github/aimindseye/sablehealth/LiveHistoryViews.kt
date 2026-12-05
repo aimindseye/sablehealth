@@ -235,7 +235,7 @@ private fun ObservedAverage(
 ) {
     val values = completedDays.mapNotNull { it?.value }
     if (values.isNotEmpty()) {
-        val mean = formatNumber(values.average())
-        Text("Observed mean (excl. today): $mean ${metric.unit}", style = MaterialTheme.typography.labelSmall)
+        val mean = M71RegionalUnits().reading(metric, values.average())
+        Text("Observed mean (excl. today): $mean", style = MaterialTheme.typography.labelSmall)
     }
 }

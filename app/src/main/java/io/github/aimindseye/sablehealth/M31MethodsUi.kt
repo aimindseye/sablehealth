@@ -83,11 +83,11 @@ internal fun M31SleepMethodsDialog(
             R7aNote("No sleep session in the selected view.")
         } else {
             R7aNote("Source: ${m3SourceLabel(setOf(session.writer), session.deviceLabel)}")
-            R7aNote("${session.start.atZone(snapshot.window.zone)} – ${session.end.atZone(snapshot.window.zone)}")
+            R7aNote(M71RegionalUnits().sleepRange(session.start, session.end, snapshot.window.zone))
+            M7SleepRecovery(snapshot, snapshot.window.day(session.end))
             M2SleepDetails(session)
             R7aNote("Recorded stages (if exported)")
             R6SleepJournal(session, snapshot.window.zone)
-            M7SleepRecovery(snapshot, snapshot.window.day(session.end))
         }
         R7aNote("Sleep history · ${state.r6.period(Section.SLEEP)} days")
         CompactHistoryMethods(state, snapshot, LiveMetric.SLEEP_DURATION)

@@ -4,7 +4,6 @@ import io.github.aimindseye.sablehealth.core.DashboardWidget
 import io.github.aimindseye.sablehealth.core.LiveMetric
 import io.github.aimindseye.sablehealth.core.LivePoint
 import io.github.aimindseye.sablehealth.core.LiveSleep
-import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -31,16 +30,12 @@ internal fun sleepRange(
     zone: ZoneId,
 ): String = "${localTime(sleep.start, zone)} – ${localTime(sleep.end, zone)}"
 
-internal fun formatNumber(value: Double): String {
-    val formatter = NumberFormat.getNumberInstance()
-    formatter.maximumFractionDigits = 1
-    return formatter.format(value)
-}
+internal fun formatNumber(value: Double): String = M71RegionalUnits().number(value)
 
 internal fun displayValue(
     metric: LiveMetric,
     point: LivePoint,
-): String = "${formatNumber(point.value)} ${metric.unit}".trim()
+): String = M71RegionalUnits().reading(metric, point.value)
 
 internal fun observation(
     point: LivePoint,
