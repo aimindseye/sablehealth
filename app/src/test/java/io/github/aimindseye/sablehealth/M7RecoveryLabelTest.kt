@@ -66,9 +66,8 @@ class M7RecoveryLabelTest {
     private fun snapshot(
         metric: LiveMetric,
         point: LivePoint,
-    ): LiveSnapshot = LiveSnapshot(
-        window,
-        mapOf(metric to LiveSeries(LiveStatus.AVAILABLE, listOf(point))),
-        emptyList(),
-    )
+    ): LiveSnapshot {
+        val series = LiveSeries(LiveStatus.AVAILABLE, listOf(point))
+        return LiveSnapshot(window, mapOf(metric to series), emptyList())
+    }
 }
