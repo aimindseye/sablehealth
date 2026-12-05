@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import os
+import runpy
 import subprocess
 import tempfile
 import unittest
@@ -107,6 +108,41 @@ class ScopeTests(unittest.TestCase):
         with patch.dict(os.environ, env), contextlib.redirect_stdout(io.StringIO()):
             scope.main()
         self.assertTrue(output.read_text().endswith("full=true\n"))
+
+    def test_raw_records_reject_ambiguous_metadata(self):
+        for raw in (
+            b":100644 100644 a b M\0",
+            b"100644 100644 a b M\0README.md\0",
+            b":100644 100755 a b M\0README.md\0",
+            b":100644 100644 a b T\0README.md\0",
+        ):
+            with self.subTest(raw=raw):
+                self.assertFalse(scope.docs_only(raw))
+        self.assertTrue(self.full(self.base, base="invalid"))
+        self.assertTrue(self.full("invalid"))
+
+    def test_real_cli_with_git_and_default_full(self):
+        script = Path(scope.__file__).resolve()
+        self.write("docs/recovery.md")
+        head = self.commit()
+        event = self.root / "event-cli.json"
+        event.write_text(json.dumps({"before": self.base}), encoding="utf-8")
+        output = self.root / "cli-output"
+        summary = self.root / "cli-summary"
+        env = {"GITHUB_EVENT_PATH": str(event), "GITHUB_EVENT_NAME": "push",
+               "GITHUB_SHA": head, "GITHUB_OUTPUT": str(output),
+               "GITHUB_STEP_SUMMARY": str(summary)}
+        previous = Path.cwd()
+        try:
+            os.chdir(self.root)
+            with patch.dict(os.environ, env), contextlib.redirect_stdout(io.StringIO()):
+                runpy.run_path(str(script), run_name="__main__")
+                event.write_text("{invalid", encoding="utf-8")
+                scope.main()
+        finally:
+            os.chdir(previous)
+        self.assertEqual(output.read_text(), "full=false\nfull=true\n")
+        self.assertIn("Full qualification required", summary.read_text())
 
     def test_workflow_guards_present(self):
         root = Path(__file__).resolve().parents[1] / ".github/workflows"
