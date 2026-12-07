@@ -43,3 +43,7 @@ This is a documentation-only branch and draft PR to `main`; it does not alter ap
 ## Research update — 2026-11-26
 
 [Fitbit Air interoperability and Bridge research supplement](FITBIT_AIR_AND_BRIDGE_RESEARCH_2026-11-26.md) records newer device evidence, official API/manual Bridge validation, sleep display concerns, experimental direct BLE/Golden Gate research, additional references, security/quality requirements and proposed roadmap. It supplements rather than retroactively changes the Nov 23 baseline. Implementation/release status is not inferred.
+
+## Research and planning update — 2026-12-07
+
+The [active roadmap](DELIVERY_ROADMAP_AND_ACCEPTANCE.md) is the controlling execution order. [FitnessTrackr research and adoption contract](FITNESSTRACKR_RESEARCH_AND_ADOPTION_2026-12-07.md) records the pinned source-level comparison, and [Metrics Accuracy Contract](METRICS_ACCURACY_CONTRACT.md) defines the future analytics gates. M8/R10 remains in physical qualification; reset readiness remains HOLD and M9 implementation remains blocked pending M8-G. Historical baseline/status statements above refer to the November research snapshot, not present release status. This documentation-only change does not modify either qualified M8 candidate.

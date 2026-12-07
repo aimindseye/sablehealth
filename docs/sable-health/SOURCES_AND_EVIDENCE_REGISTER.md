@@ -97,3 +97,19 @@ For each new conclusion add: source URL, publisher date, date reviewed, status (
 ## Evidence supplement — 2026-11-26
 
 See [dated Fitbit Air and Bridge research supplement](FITBIT_AIR_AND_BRIDGE_RESEARCH_2026-11-26.md) for the later owner-side observations (sanitized), pinned upstream source review, security and firmware limitations, previously missing product/analytics references and remaining unknowns. Earlier entries are historical snapshots, not assertions about present CI or data availability.
+
+## Evidence supplement — 2026-12-07: FitnessTrackr
+
+[FitnessTrackr research and adoption contract](FITNESSTRACKR_RESEARCH_AND_ADOPTION_2026-12-07.md) pins the reviewed upstream revision and individual source links. Status: SOURCE REVIEW / NOT RUNTIME VERIFIED. Additions to the register:
+
+| ID | Finding | Status | Follow-up |
+|---|---|---|---|
+| E14 | Ranked fallback, coherent HR windows and workout overlap policies exist in [source-priority.ts](https://github.com/varmi5/fitnesstrackr/blob/88da0b9c4eb49a9ad7acd1d31d9ad327675bc06b/lib/source-priority.ts) | SOURCE OBSERVED | M9 test against Sable HC/Google policies and real cross-phone coverage; do not adopt upstream thresholds blindly |
+| E15 | [Sleep persistence](https://github.com/varmi5/fitnesstrackr/blob/88da0b9c4eb49a9ad7acd1d31d9ad327675bc06b/lib/sleep-session-data.ts) retains sessions with stable keys and derives a main-session view | SOURCE OBSERVED | M9 verify actual provider flags, stage intervals, late correction, date and nap semantics |
+| E16 | [Open Wearables adapter](https://github.com/varmi5/fitnesstrackr/blob/88da0b9c4eb49a9ad7acd1d31d9ad327675bc06b/lib/open-wearables.ts) maps unidentified providers to Apple | SOURCE OBSERVED / REJECT PATTERN | M9/M12 keep unknown attribution; require explicit provider and route proof |
+| E17 | [Metrics methodology](https://github.com/varmi5/fitnesstrackr/blob/88da0b9c4eb49a9ad7acd1d31d9ad327675bc06b/docs/metrics-methodology.md) describes withholding biological age, while [engine](https://github.com/varmi5/fitnesstrackr/blob/88da0b9c4eb49a9ad7acd1d31d9ad327675bc06b/lib/pulse-engine.ts) and [tests](https://github.com/varmi5/fitnesstrackr/blob/88da0b9c4eb49a9ad7acd1d31d9ad327675bc06b/tests/pulse-engine.test.ts) retain numeric computation | DOCUMENTATION/SOURCE INCONSISTENCY | M10 exclude unsupported age/medical claims; inspect runtime wiring only if needed |
+| E18 | [MCP tools](https://github.com/varmi5/fitnesstrackr/blob/88da0b9c4eb49a9ad7acd1d31d9ad327675bc06b/lib/mcp-tools.ts) separate scopes and explicit confirmation; [Compose](https://github.com/varmi5/fitnesstrackr/blob/88da0b9c4eb49a9ad7acd1d31d9ad327675bc06b/docker-compose.yml) supports self-hosted DB | SOURCE OBSERVED | M11/M13 local-only threat model, restore and scoped access tests before selecting architecture |
+| E19 | [AGPL-3.0](https://github.com/varmi5/fitnesstrackr/blob/88da0b9c4eb49a9ad7acd1d31d9ad327675bc06b/LICENSE) | DOCUMENTED AT PIN | Reference only; no upstream code inclusion authorized |
+| E20 | Native COLMI R02 BLE parity not demonstrated by reviewed FitnessTrackr sources | NOT ESTABLISHED | M8 continues under existing independent gates; no new dependency or functionality |
+
+No personal data, device serials, raw logs or screenshots added. The upstream test suite was inspected, not executed. Earlier register entries remain historical.

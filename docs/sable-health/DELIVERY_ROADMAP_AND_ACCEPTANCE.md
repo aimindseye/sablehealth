@@ -1,23 +1,38 @@
 # Sable Health — staged delivery plan and quality gates
 
-## Active roadmap — approved 2026-12-05
+## Active roadmap — approved 2026-12-05; planning refinement 2026-12-07
 
 This section supersedes all earlier execution orders and milestone numbering below. Historical material is retained only for traceability. Both M7/M7.1 PRs are merged: [Health #28](https://github.com/aimindseye/sablehealth/pull/28) (main `c0d664e5d03ea2d211df2faebb4633e81f7d0a46`, 0.1.19-m7.1 vc20) and [Bridge #27](https://github.com/aimindseye/sablehealth-bridge/pull/27) (main `9d6d7e4fe92eaa074b142b7c16068abfef66c2c7`, 0.7.0-m7 vc18). All six CI gates and paired physical QA passed within the reviewed scope. Canonical runs Health `19896599d04d`, Bridge `80afc897e7c9`; app/core new-code coverage Health 352/394 and 114/120, Bridge 245/286 and 69/69. Private report and screenshots remain owner-held. Independent API/HC reconciliation, background observation, and unavailable measurements were not certified; no public distribution approval.
 
 | Milestone | Status | Scope and exit criteria |
 |---|---|---|
 | M7 / M7.1 | CLOSED (accepted limitations) | Five recovery series, existing activity/steps and sleep context, locale-aware display, no new data writes. |
-| M8 | APPROVED FOR DEVELOPMENT | **Replace Gadgetbridge for COLMI R02** within qualified supported scope; complete native acquisition, scheduled sync, reconnect, configuration and parity; inventory and back up essential persistent local data in BOTH apps; clean-install recovery rehearsal and owner-controlled Titan 2 reset before M9. See [M8 acceptance checklist](../M8_GADGETBRIDGE_AND_RESET_ACCEPTANCE.md). Ring registration and authorization are repeated, not migrated. |
-| M9 | PLANNED | Multi-wearable and cross-phone reconciliation (Titan 2 / S25 Ultra); all-device sleep, naps, source overlap and per-device attribution where verified, independent Google API/Bridge/Health Connect value comparisons, stale/partial coverage; no unsupported identities or double counting. |
-| M10 | PLANNED | Personalized recovery/readiness, sleep consistency and training/activity analytics. Qualified licensed methods, baseline sufficiency, golden vectors, explainable inputs and abstention; no clinical or proprietary-score claims. |
-| M11 | PLANNED | Durable private history, authorized backfill, encrypted backup/restore beyond essential app state, optional private homelab multi-phone sync, retention/deletion/export, offline operation and verified recovery. |
-| M12 | PLANNED / CONDITIONAL | Additional wearable adapters and supported Fitbit Air native integration/haptics feasibility; Samsung SDK where authorized; optional Sable Watch workstream. No assumption of protocol support or retirement of Google Health. |
-| M13 | PLANNED | Reviewable, consent-controlled local wellness assistant using local-only AI Gateway/Ollama; deterministic analytics remain authoritative, no external LLM transmission of personal health records. |
-| M14 | PLANNED | Stabilization, battery/memory/startup, background reliability, offline/migration/restore, accessibility, security and release documentation. Reliability and quality remain mandatory in every earlier milestone. |
+| M8 | R10 PHYSICAL QUALIFICATION IN PROGRESS; RESET HOLD | Original approved COLMI replacement, essential backups, recovery and post-reset acceptance scope unchanged. R9.9 engineering and exact paired CI passed; R10 signed deployment and prospective arm observed. First eligible local day is 2026-12-07, completed no earlier than 2026-12-08; actual worker/readback, essential parity, backups and recovery remain required. See [M8 acceptance checklist](../M8_GADGETBRIDGE_AND_RESET_ACCEPTANCE.md). No reset/merge authorization implied. |
+| M9 | PLANNED | Extend existing M3/M5–M7 source-aware reconciliation, not replace it. Ranked per-metric fallback and hiding without deletion; coherent HR windows and workout candidate matching; retain main sleep, naps and split sessions; cross-phone Titan 2 / S25 Ultra lineage and attribution where verified; independent Google API/Bridge/HC comparisons, coverage and ambiguity. No new writer by default. |
+| M10 | PLANNED | Versioned personal baselines, readiness, historical sleep goals/observed shortfall, timezone-aware sleep consistency and gap-aware activity/cardio workload. One deterministic engine, source/method/context consistency, abstention and transparent components; qualified independent methods, golden vectors and real comparisons. No clinical or proprietary-score claims. |
+| M11 | PLANNED | Durable private history with original provider observations, stable identities, revisions/tombstones and recomputable views; authorized incremental backfill, bounded sync, transactional reconciliation, encrypted backup/restore, retention/deletion/export and offline operation. Evaluate private homelab and PostgreSQL; no backend selected yet. |
+| M12 | PLANNED / CONDITIONAL | Evaluate Open Wearables as an optional adapter (not a replacement for existing HC/Google routes); other authorized wearable adapters, Fitbit Air native/haptics feasibility, Samsung SDK where authorized, optional Sable Watch. Require live capability, license, security and lineage proof. |
+| M13 | PLANNED | Reviewable, consent-controlled local-only AI Gateway/Ollama wellness assistant; initially read-only scoped health tools with bounded ranges, provenance, coverage, revocation and deterministic analytics as authority. No external LLM transmission of personal health records, no automatic writes. |
+| M14 | PLANNED | Stabilization: battery/memory/startup, cache freshness, background reliability, offline/migration/restore, accessibility, security and release documentation. Reliability and quality remain mandatory in earlier milestones; include automation of small-screen regressions and failure recovery. |
 
 M8 precedes M9 at owner request. Essential app-local backup is brought forward from M11; do not expand M8 into a durable historical database or homelab project. Existing M3.2 backup is settings-only; the inventory must identify any unique records and safe journal recovery. Reconstruct caches, re-register ring and reauthorize Google after reset. Separate Health Connect/vendor history recovery must be verified before reset. M8 has one consolidated implementation package; RESET_READY is an explicit pre-reset acceptance disposition, M8 closes only after post-reset recovery. M9 must not start beforehand.
 
 Delivery: exact source/ZIP and draft PR(s), owner-controlled merge, per-module >=80% new-code coverage (target >=85%), no analyzer or security weakening, canonical ai-g732 build, registered private signing, exact APK installation, automated functional/visual QA and sanitized review. Reuse unchanged qualified artifacts. Maintain checklist statuses and exact evidence identities at every milestone. Titan 2 is primary physical target; retain appropriate synthetic profile compatibility.
+
+## M9–M14 acceptance refinement (2026-12-07)
+
+Owner requested documentation updates while M8 physical qualification continues. [FitnessTrackr research and adoption contract](FITNESSTRACKR_RESEARCH_AND_ADOPTION_2026-12-07.md) records pinned upstream findings and dispositions; [Metrics Accuracy Contract](METRICS_ACCURACY_CONTRACT.md) specifies mandatory M10 analytics evidence and relevant M9 prerequisites. This is planning only, not an implementation or release approval.
+
+| Gate | Required additional evidence |
+|---|---|
+| M9 | Preserve existing Health Connect aggregate authority and Google reconciled summary replacement semantics; test same-event relays, simultaneous/disjoint sources, sparse preferred HR, watch swaps, ambiguous workout overlaps, sleep correction/naps, timezones/DST and unknown metadata. Explain selection and coverage; validate both phones independently. |
+| M10 | Independently qualified algorithms and source-aware historical baselines; missing/partial/stale/calibrating states, no future leakage, explicit input eligibility, no mixed HRV methods, gap-aware load and stable results across screens. Golden/reference vectors and physical provider comparisons; no unsupported score. |
+| M11 | Threat model and backend decision before deployment. Test retry/idempotency, incomplete pages and failed reads, transactional revisions, scoped deletes, offline behavior, retention and independently restored encrypted backups. |
+| M12 | Connector-specific consent, actual supported data types and device metadata, route dedup, rate limits, revoke and replay handling; do not treat unknown origin as a known vendor. |
+| M13 | Local-only route enforced even when paid/cloud providers are available; least-privilege reads, user consent/revocation, bounded history, no secrets/logging, no inference of absent observations. No write tools initially. |
+| M14 | Measured performance and battery budgets, migration and failure injection, keyboard/touch/accessibility, warm/cold cache and stale-state regression checks. |
+
+No expansion of M8 or M9 implementation before M8-G acceptance. No change to mandatory 80% differential coverage per changed executable module (target 85%), canonical build or owner merge policy.
 
 ## Historical roadmap (superseded execution order)
 
