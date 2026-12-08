@@ -60,3 +60,15 @@ This is **not** a claim to obtain proprietary or subscription-only vendor scores
 7. When to add cross-phone transfer: after trustworthy on-device records, not before.
 
 **Rule for future discussions:** treat this as the controlling product charter. Update this document and the decisions/roadmap when a new milestone is approved; do not rely on chat history for engineering requirements.
+
+## Roadmap refinement decision — 2026-12-07
+
+| ID | Status | Decision | Implication |
+|---|---|---|---|
+| D13 | DECIDED (planning) | Use pinned FitnessTrackr research as a reference for M9–M13, not a fork or code port | [FitnessTrackr research and adoption contract](FITNESSTRACKR_RESEARCH_AND_ADOPTION_2026-12-07.md); independent implementations and actual license/method review required |
+| D14 | DECIDED (planning) | Extend existing source reconciliation, preserving local Android authority and strict unknown attribution | M9 ordered fallback/coherent HR/individual sleep sessions; no duplicate redesign or new writer by default |
+| D15 | DECIDED (planning) | Qualify versioned deterministic wellness methods before composites | [Metrics Accuracy Contract](METRICS_ACCURACY_CONTRACT.md); incomplete or incompatible inputs abstain; no clinical/proprietary-equivalence claims |
+| D16 | DECIDED (planning) | M11 optional private homelab history and M13 local-only scoped read tools | No backend selected, external LLM health-data transmission, or automatic AI writes |
+| D17 | DECIDED (sequencing) | Documentation refinement during R10 does not expand M8 or authorize reset/merge | M9 implementation waits for post-reset M8-G acceptance |
+
+The current active roadmap and verified evidence take precedence over the historical M0/Q25 state above. Titan 2 is the primary physical device. No implementation or deployment has been authorized by this planning change alone.
